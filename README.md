@@ -48,9 +48,10 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
 ## Configuration
 
 ### Client (*Mods → Flex ur Loot → Config* / `config/flexurloot-client.toml`)
-- **Chat:** icon size (`6–12px`), stack count, durability bar, chat effects toggle, HUD showcase toggle.
-- **TrayBar:** visibility, top/bottom position, margin, visible slot count (`1–12`), `+N` overflow badge, accent color, opacity, border, stack count, and durability bar.
+- **Chat:** icon size (`6–12px`, default `8px`), stack count, durability bar, chat effects toggle, HUD showcase toggle.
+- **TrayBar:** visibility, top/bottom position (auto-avoids EMI/JEI bottom search bars), margin, visible slot count (`1–12`), `+N` overflow badge, accent color, opacity, border, stack count, and durability bar.
 - **Inventory:** slot highlight toggle, style (`Border & Fill`, `Border Only`, `Fill Only`), color, fill opacity, and UI click sounds.
+- Includes a live preview card and a confirmation prompt on **Reset** to prevent accidental resets.
 
 ### Server (`<world>/serverconfig/flexurloot-server.toml` or OP Commands)
 Operators (permission level 2) or the server console can view and edit server settings live without restarting:
