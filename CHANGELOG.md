@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-08
+
+### Added
+- **Unified `#` Chat Item System & Visual Autocomplete:**
+  - Typing `#` in chat (including after punctuation like `!#`, `¿#`, or `(#`) opens a live visual autocomplete popup listing your **held item** (`#`), **inventory items** (`#inv:<slot>` with real enchantments/prestige), and the **full item catalog** (`#diamond`, `#modid:item` as clean references without prestige effects).
+  - Supports accent-insensitive localized search, `Tab` / `↑↓` + `Enter` / mouse click selection, and `Esc` to dismiss.
+- **Zero-Dependency EMI & JEI Compatibility:**
+  - `ALT + Left Click` on any item in **EMI** or **JEI** sidebars or recipe screens inserts `#<item> ` straight into chat (intercepted via `InputEvent.MouseButton.Pre` so EMI's `MouseMixin` never swallows the click).
+  - Automatically lifts the bottom TrayBar cleanly above EMI's live `Search EMI...` widget and JEI's bottom overlay so they never overlap.
+- **TrayBar Insert-to-Chat (`#`) Button:** Insert queued items directly into the chat input as `#inv:<slot>` / `#<item>` tokens to write text around them.
+- **Reset Confirmation Dialog:** Clicking **Reset** in Visual Settings now opens a confirmation screen before restoring default settings.
+- **GitHub Showcase Screenshots:** Added 7 in-game `1600×900` screenshots in `docs/screenshots/` and embedded gallery in `README.md`.
+
+### Changed
+- **Multi-Item Chat Formatting:** Messages containing 2 or more item tags now render **icons only** (no names), while single-item messages keep `<icon> <Name>`.
+- **Removed Legacy Placeholders:** Removed `[item]` and `[i]` in favor of the unified `#` syntax.
+- **Polished Client Defaults:** Refined default TrayBar visible slots (`6`), background opacity (`78%`), vertical margin (`8px`), and slot highlight opacity (`28%`) while keeping `chatIconSize` at `8px`.
+
+### Fixed
+- **Smooth Chat Fade-Out:** Inline 3D item icons, stack counts, durability bars, enchantment glint, and animated chat effects now fade out smoothly in sync with Minecraft's chat line alpha instead of lingering opaque until cut-off.
+- **TrayBar Z-Order:** Raised interactive TrayBar rendering to `z = 260` so container/creative tab icons never bleed through TrayBar buttons on compact screen layouts.
+
 ## [1.0.0] - 2026-12-08
 
 ### Added
