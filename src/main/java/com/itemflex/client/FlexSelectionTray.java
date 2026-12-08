@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -27,6 +28,7 @@ public final class FlexSelectionTray {
     public static final int PADDING = 4;
     public static final int BUTTON_GAP = 4;
     public static final int BUTTON_HEIGHT = 16;
+    private static final int TO_CHAT_BTN_WIDTH = 16;
 
     private static final int MAX_OVERFLOW_TOOLTIP_ITEMS = 12;
     private static final int SCREEN_HORIZONTAL_MARGIN = 16;
@@ -36,6 +38,8 @@ public final class FlexSelectionTray {
     private static final int SLOT_HOVER_BG = 0x88AA3333;
     private static final int OVERFLOW_BG = 0x8824384D;
     private static final int OVERFLOW_HOVER_BG = 0xAA2F5577;
+    private static final int TO_CHAT_BG = 0xFF28557A;
+    private static final int TO_CHAT_HOVER_BG = 0xFF3470A3;
     private static final int SEND_BG = 0xFF237A4B;
     private static final int SEND_HOVER_BG = 0xFF2E9E61;
     private static final int CLEAR_BG = 0xFF7A2828;
@@ -43,6 +47,8 @@ public final class FlexSelectionTray {
 
     public static final Component SEND_LABEL = Component.translatable("gui.itemflex.send");
     public static final Component CLEAR_LABEL = Component.translatable("gui.itemflex.clear");
+    private static final Component TO_CHAT_LABEL = Component.literal("#");
+    private static final Component TO_CHAT_TOOLTIP = Component.translatable("gui.itemflex.to_chat_tooltip");
 
     private static final List<FlexItemsPayload.SlotEntry> SELECTED = new ArrayList<>();
     private static final List<ItemStack> SCRATCH_VISIBLE_STACKS = new ArrayList<>(12);
@@ -106,6 +112,53 @@ public final class FlexSelectionTray {
         clear();
         playClick(1.35F);
         return true;
+    }
+
+    public static boolean insertQueuedIntoChat(AbstractContainerScreen<?> screen) {
+        Minecraft minecraft = Minecraft.getInstance();
+        pruneInvalid(screen, minecraft);
+        if (SELECTED.isEmpty() || minecraft.player == null) {
+            return false;
+        }
+
+        StringBuilder tokens = new StringBuilder();
+        for (FlexItemsPayload.SlotEntry entry : SELECTED) {
+            String token = buildChatTokenForEntry(screen, minecraft, entry);
+            if (!token.isEmpty()) {
+                if (!tokens.isEmpty()) {
+                    tokens.append(' ');
+                }
+                tokens.append(token);
+            }
+        }
+        if (tokens.isEmpty()) {
+            return false;
+        }
+        tokens.append(' ');
+
+        clear();
+        playClick(1.25F);
+        minecraft.setScreen(new ChatScreen(tokens.toString()));
+        return true;
+    }
+
+    private static String buildChatTokenForEntry(
+            AbstractContainerScreen<?> screen,
+            Minecraft minecraft,
+            FlexItemsPayload.SlotEntry entry
+    ) {
+        if (entry.playerInventorySlot()) {
+            return "#inv:" + entry.slotIndex();
+        }
+        Slot slot = findSlot(screen, minecraft, entry);
+        if (slot != null && minecraft.player != null && slot.container == minecraft.player.getInventory()) {
+            int invSlot = slot.getContainerSlot();
+            if (invSlot >= 0 && invSlot < minecraft.player.getInventory().getContainerSize()) {
+                return "#inv:" + invSlot;
+            }
+        }
+        ItemStack stack = resolveLiveStack(screen, minecraft, entry);
+        return RecipeViewerCompat.toReferenceToken(stack);
     }
 
     public static void renderSlotHighlights(AbstractContainerScreen<?> screen, GuiGraphics guiGraphics) {
@@ -177,6 +230,8 @@ public final class FlexSelectionTray {
                 if (!overflowTooltip.isEmpty()) {
                     guiGraphics.renderComponentTooltip(font, overflowTooltip, mouseX, mouseY);
                 }
+            } else if (hover.toChatHovered) {
+                guiGraphics.renderTooltip(font, TO_CHAT_TOOLTIP, mouseX, mouseY);
             }
         } finally {
             SCRATCH_VISIBLE_STACKS.clear();
@@ -222,7 +277,7 @@ public final class FlexSelectionTray {
 
         guiGraphics.pose().pushPose();
         if (interactive) {
-            guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
+            guiGraphics.pose().translate(0.0F, 0.0F, 260.0F);
         }
 
         if (bgOpacityPercent > 0) {
@@ -258,6 +313,20 @@ public final class FlexSelectionTray {
             guiGraphics.drawString(font, layout.overflowText, textX, layout.buttonY + 4, accentOpaque, true);
         }
 
+        boolean toChatHovered = false;
+        if (layout.showToChatButton) {
+            toChatHovered = interactive && isInside(mouseX, mouseY, layout.toChatX, layout.buttonY, TO_CHAT_BTN_WIDTH, BUTTON_HEIGHT);
+            guiGraphics.fill(
+                    layout.toChatX,
+                    layout.buttonY,
+                    layout.toChatX + TO_CHAT_BTN_WIDTH,
+                    layout.buttonY + BUTTON_HEIGHT,
+                    toChatHovered ? TO_CHAT_HOVER_BG : TO_CHAT_BG
+            );
+            int hashX = layout.toChatX + (TO_CHAT_BTN_WIDTH - font.width(TO_CHAT_LABEL)) / 2;
+            guiGraphics.drawString(font, TO_CHAT_LABEL, hashX, layout.buttonY + 4, 0xE6F7FF, true);
+        }
+
         boolean sendHovered = interactive && isInside(mouseX, mouseY, layout.sendX, layout.buttonY, layout.sendWidth, BUTTON_HEIGHT);
         guiGraphics.fill(
                 layout.sendX,
@@ -278,7 +347,6 @@ public final class FlexSelectionTray {
         );
         int clearTextX = layout.clearX + (layout.clearWidth - font.width(CLEAR_LABEL)) / 2;
         guiGraphics.drawString(font, CLEAR_LABEL, clearTextX, layout.buttonY + 4, 0xFFFFFF, true);
-        guiGraphics.pose().popPose();
 
         ItemStack hoveredStack = ItemStack.EMPTY;
         for (int i = 0; i < visibleStacks.size(); i++) {
@@ -295,8 +363,9 @@ public final class FlexSelectionTray {
                 }
             }
         }
+        guiGraphics.pose().popPose();
 
-        return new HoverResult(hoveredStack, overflowHovered);
+        return new HoverResult(hoveredStack, overflowHovered, toChatHovered);
     }
 
     public static boolean handleMouseClick(AbstractContainerScreen<?> screen, double mouseX, double mouseY, int button) {
@@ -323,6 +392,10 @@ public final class FlexSelectionTray {
                 playClick(0.85F);
                 return true;
             }
+        }
+
+        if (layout.showToChatButton && isInside(mouseX, mouseY, layout.toChatX, layout.buttonY, TO_CHAT_BTN_WIDTH, BUTTON_HEIGHT)) {
+            return insertQueuedIntoChat(screen);
         }
 
         if (isInside(mouseX, mouseY, layout.sendX, layout.buttonY, layout.sendWidth, BUTTON_HEIGHT)) {
@@ -468,9 +541,13 @@ public final class FlexSelectionTray {
 
     private static TrayLayout computeLayout(int screenWidth, int screenHeight, int totalSelected, Font font) {
         int marginY = ItemFlexClientConfig.getTrayMarginY();
-        int y = ItemFlexClientConfig.getTrayPosition() == ItemFlexClientConfig.TrayPosition.TOP
-                ? Math.min(screenHeight - TRAY_HEIGHT, marginY)
-                : Math.max(0, screenHeight - TRAY_HEIGHT - marginY);
+        int y;
+        if (ItemFlexClientConfig.getTrayPosition() == ItemFlexClientConfig.TrayPosition.TOP) {
+            y = Math.min(screenHeight - TRAY_HEIGHT, marginY);
+        } else {
+            y = Math.max(0, screenHeight - TRAY_HEIGHT - marginY);
+            y = RecipeViewerCompat.avoidBottomSearchBar(screenWidth, screenHeight, y, TRAY_HEIGHT);
+        }
         int maxTrayWidth = Math.max(140, screenWidth - SCREEN_HORIZONTAL_MARGIN);
         return computeLayoutInBounds(screenWidth / 2, y, maxTrayWidth, totalSelected, font);
     }
@@ -484,10 +561,12 @@ public final class FlexSelectionTray {
     ) {
         int maxVisibleConfigured = ItemFlexClientConfig.getMaxVisibleTraySlots();
         boolean allowOverflowBadge = ItemFlexClientConfig.isShowOverflowBadge();
+        boolean showToChatButton = ItemFlexServerConfig.isChatPlaceholderEnabled();
 
+        int toChatSectionWidth = showToChatButton ? BUTTON_GAP + TO_CHAT_BTN_WIDTH : 0;
         int sendWidth = font.width(SEND_LABEL) + 12;
         int clearWidth = Math.max(16, font.width(CLEAR_LABEL) + 8);
-        int fixedButtonsWidth = PADDING + BUTTON_GAP + sendWidth + BUTTON_GAP + clearWidth + PADDING;
+        int fixedButtonsWidth = PADDING + toChatSectionWidth + BUTTON_GAP + sendWidth + BUTTON_GAP + clearWidth + PADDING;
 
         int maxSlotsWithoutBadge = Math.max(1, (maxTrayWidth - fixedButtonsWidth) / SLOT_STEP);
         int visualCap = Math.min(maxVisibleConfigured, maxSlotsWithoutBadge);
@@ -511,21 +590,23 @@ public final class FlexSelectionTray {
 
         int slotsWidth = visibleCount * SLOT_STEP;
         int overflowSectionWidth = showOverflowBadge ? BUTTON_GAP + overflowWidth : 0;
-        int totalWidth = PADDING + slotsWidth + overflowSectionWidth + BUTTON_GAP + sendWidth + BUTTON_GAP + clearWidth + PADDING;
+        int totalWidth = PADDING + slotsWidth + overflowSectionWidth + toChatSectionWidth + BUTTON_GAP + sendWidth + BUTTON_GAP + clearWidth + PADDING;
 
         int x = centerX - totalWidth / 2;
         int slotsStartX = x + PADDING + 1;
         int slotsY = y + (TRAY_HEIGHT - 16) / 2;
         int overflowX = x + PADDING + slotsWidth + BUTTON_GAP;
-        int sendX = x + PADDING + slotsWidth + overflowSectionWidth + BUTTON_GAP;
+        int toChatX = x + PADDING + slotsWidth + overflowSectionWidth + BUTTON_GAP;
+        int sendX = x + PADDING + slotsWidth + overflowSectionWidth + toChatSectionWidth + BUTTON_GAP;
         int clearX = sendX + sendWidth + BUTTON_GAP;
         int buttonY = y + (TRAY_HEIGHT - BUTTON_HEIGHT) / 2;
 
         return new TrayLayout(
                 x, y, totalWidth,
-                visibleCount, showOverflowBadge,
+                visibleCount, showOverflowBadge, showToChatButton,
                 slotsStartX, slotsY,
                 overflowX, overflowWidth, overflowText,
+                toChatX,
                 sendX, sendWidth,
                 clearX, clearWidth,
                 buttonY
@@ -536,7 +617,7 @@ public final class FlexSelectionTray {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
-    private record HoverResult(ItemStack hoveredStack, boolean overflowHovered) {
+    private record HoverResult(ItemStack hoveredStack, boolean overflowHovered, boolean toChatHovered) {
     }
 
     private record TrayLayout(
@@ -545,11 +626,13 @@ public final class FlexSelectionTray {
             int width,
             int visibleCount,
             boolean showOverflowBadge,
+            boolean showToChatButton,
             int slotsStartX,
             int slotsY,
             int overflowX,
             int overflowWidth,
             String overflowText,
+            int toChatX,
             int sendX,
             int sendWidth,
             int clearX,
