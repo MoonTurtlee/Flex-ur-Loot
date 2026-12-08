@@ -43,11 +43,11 @@ public final class ItemFlexServerConfig {
                 .defineInRange("maxItemsPerMessage", 0, 0, Integer.MAX_VALUE);
 
         ENABLE_CHAT_PLACEHOLDER = BUILDER
-                .comment("Replace [item] or [i] in chat messages with the item currently held in hand. Default: true.")
+                .comment("Replace #, #inv:<slot>, and #<item> tokens in chat messages. Default: true.")
                 .define("enableChatPlaceholder", true);
 
         MAX_PLACEHOLDERS_PER_MESSAGE = BUILDER
-                .comment("Maximum number of [item]/[i] placeholders replaced in a single chat message. 0 = unlimited (default). Recommended for public servers: 3.")
+                .comment("Maximum number of inline chat item tokens replaced in a single chat message. 0 = unlimited (default). Recommended for public servers: 3.")
                 .defineInRange("maxPlaceholdersPerMessage", 0, 0, Integer.MAX_VALUE);
 
         ALLOW_FLEX_EFFECTS = BUILDER

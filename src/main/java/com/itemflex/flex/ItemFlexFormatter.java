@@ -64,6 +64,41 @@ public final class ItemFlexFormatter {
         return Component.empty().append(icon).append(Component.literal(" ")).append(name);
     }
 
+    /**
+     * Formats an unowned catalog item reference icon only (no name, strictly FlexEffect.NONE).
+     */
+    public static MutableComponent formatItemReference(ItemStack stack) {
+        ItemStack copy = stack.copy();
+        HoverEvent hoverEvent = new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(copy));
+        return Component.literal(ICON_PLACEHOLDER).withStyle(style -> style
+                .withFont(FlexEffect.NONE.fontId())
+                .withHoverEvent(hoverEvent)
+        );
+    }
+
+    /**
+     * Formats an unowned catalog item reference cleanly: inline icon + item name + hover tooltip,
+     * strictly with FlexEffect.NONE and no prestige/showcase trigger.
+     */
+    public static MutableComponent formatItemReferenceWithName(ItemStack stack) {
+        ItemStack copy = stack.copy();
+        HoverEvent hoverEvent = new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(copy));
+
+        MutableComponent icon = Component.literal(ICON_PLACEHOLDER).withStyle(style -> style
+                .withFont(FlexEffect.NONE.fontId())
+                .withHoverEvent(hoverEvent)
+        );
+
+        MutableComponent name = copy.getHoverName().copy()
+                .withStyle(copy.getRarity().getStyleModifier());
+        if (copy.getCount() > 1) {
+            name.append(Component.literal(" x" + copy.getCount()).withStyle(ChatFormatting.GRAY));
+        }
+        name.withStyle(style -> style.withHoverEvent(hoverEvent));
+
+        return Component.empty().append(icon).append(Component.literal(" ")).append(name);
+    }
+
     public static MutableComponent formatItemStacks(List<ItemStack> stacks, FlexEffect requestedEffect) {
         return formatItemStacks(stacks, requestedEffect, null);
     }
