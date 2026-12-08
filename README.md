@@ -2,14 +2,19 @@
 
 A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players share items from any inventory or container directly in chat as inline rendered icons with full hover tooltips, automatic prestige effects, and tiered HUD animations.
 
+![ItemFlex Cosmic Void Showcase](docs/screenshots/01-cosmic-showcase.png)
+
 ## Features
 
-- **Inline Chat Item Sharing**
+- **Inline Chat Item Sharing & Requests**
   - **`ALT + Left Click`** *(rebindable)* on any slot in an inventory, chest, shulker box, ender chest, or modded container to share that item immediately with its icon and name.
-  - **`ALT + Right Click`** *(rebindable)* to select multiple items in the floating TrayBar and send them together in a single message (`Enter` or `Send`).
+  - **`ALT + Left Click`** on any item in **EMI** or **JEI** (sidebars or recipe screens) to insert its `#item` reference directly into chat.
+  - **`ALT + Right Click`** *(rebindable)* to select multiple items in the floating TrayBar — click **`Send`** (`Enter`) to flex them together, or click **`#`** to insert them into chat and write text around them.
+  - Messages with **1 item** show `<icon> <Name>`; messages with **2 or more items** display **icons only** for a clean, compact chat layout.
+  - Inline icons, stack counts, durability bars, and chat effects fade smoothly in lockstep with Minecraft's chat fade-out.
   - Preserves all Minecraft 1.21.1 item components (enchantments, armor trims, custom names, lore, shulker/bundle contents, and modded item data) without moving or consuming items.
-- **Chat Placeholders & Commands**
-  - Type **`[item]`** or **`[i]`** in any chat message to insert your held item.
+- **Unified `#` Chat Autocomplete & Commands**
+  - Type **`#`** in chat (including after punctuation like `!#`, `¿#`, or `(#`) to open a visual autocomplete popup searching both **your inventory** (`#` held item, `#inv:<slot>` with real enchants & prestige) and the **full item catalog** (`#diamond`, `#create:precision_mechanism` as clean references without prestige effects).
   - **`/flex`** or **`/itemflex`** — share the item currently held in your hand.
   - **`/flex guide`** or **`/itemflex guide`** — open the in-game Prestige Guide, including a live score inspector for the item in your hand.
 - **Automatic Prestige System & Visual Effects**
@@ -25,6 +30,20 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
 | **Inferno Flame** | `62–84` | Inferno Crest | Beacon, Enchanted Golden Apple, Heavy Core, maxed Elytra |
 | **Electric Shock** | `85–109` | Storm Crest | Mace, Silence Trim, Netherite Block, god-roll Netherite |
 | **Cosmic Void** | `110+` | Full-Screen Supernova | Dragon Egg, maxed Mace, 6-max or Silence+Netherite armor |
+
+## Screenshots
+
+| Electric Shock HUD Showcase | Inline Chat Items & Multi-Item Icons |
+| :---: | :---: |
+| ![Electric Shock Showcase](docs/screenshots/02-electric-showcase.png) | ![Chat Items](docs/screenshots/03-chat-items.png) |
+
+| Unified `#` Chat Autocomplete (Inventory + Catalog) | Floating TrayBar + EMI Compatibility |
+| :---: | :---: |
+| ![Chat Autocomplete](docs/screenshots/04-chat-autocomplete.png) | ![TrayBar and EMI](docs/screenshots/05-traybar-emi.png) |
+
+| In-Game Prestige Guide (`/flex guide`) | Visual Settings & Live Preview |
+| :---: | :---: |
+| ![Prestige Guide](docs/screenshots/06-prestige-guide.png) | ![Visual Settings](docs/screenshots/07-visual-config.png) |
 
 ## Configuration
 
