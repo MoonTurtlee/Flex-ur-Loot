@@ -3,21 +3,33 @@ package com.itemflex.client;
 import com.itemflex.config.ItemFlexClientConfig;
 import com.itemflex.flex.FlexEffect;
 import com.itemflex.flex.ItemFlexFormatter;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 public final class ChatItemRenderer {
     public static final float NORMAL_ADVANCE = 10.0F;
     public static final float FLASHY_ADVANCE = 12.0F;
-    private static final int MIN_VISIBLE_ALPHA = 20;
+    private static final int MIN_VISIBLE_ALPHA = 4;
+    private static final int FULL_ALPHA_THRESHOLD = 252;
     private static final int MAX_LINE_CACHE_SIZE = 512;
 
     private static final IconEntry[] EMPTY_ICONS = new IconEntry[0];
@@ -72,23 +84,34 @@ public final class ChatItemRenderer {
         }
 
         double t = hasAnimated ? ChatEffectRenderer.currentTimeSeconds() : 0.0;
+        boolean fading = alpha < FULL_ALPHA_THRESHOLD;
+        float fadeAlpha = fading ? (alpha / 255.0F) : 1.0F;
 
         // Pass 1: ONE single batched GPU draw call for all animated backdrops on this chat line
         if (hasAnimated) {
-            SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
-                for (IconEntry entry : icons) {
-                    if (entry.effect.isAnimated()) {
-                        float slotX = x + entry.xOffset;
-                        float cx = slotX + entry.advance * 0.5F;
-                        float cy = y + 3.5F;
-                        float phase = ChatEffectRenderer.phaseOffset(slotX, y);
-                        ChatEffectRenderer.emitBackdrop(b, pose, entry.effect, cx, cy, iconSize, t, phase);
+            if (fading) {
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, fadeAlpha);
+            }
+            try {
+                SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
+                    for (IconEntry entry : icons) {
+                        if (entry.effect.isAnimated()) {
+                            float slotX = x + entry.xOffset;
+                            float cx = slotX + entry.advance * 0.5F;
+                            float cy = y + 3.5F;
+                            float phase = ChatEffectRenderer.phaseOffset(slotX, y);
+                            ChatEffectRenderer.emitBackdrop(b, pose, entry.effect, cx, cy, iconSize, t, phase);
+                        }
                     }
+                });
+            } finally {
+                if (fading) {
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
-            });
+            }
         }
 
-        // Pass 2: Render all item icons on this chat line
+        // Pass 2: Render all item icons on this chat line (with true translucent fade when chat fades)
         for (IconEntry entry : icons) {
             FlexEffect effect = showEffects ? entry.effect : FlexEffect.NONE;
             float slotX = x + entry.xOffset;
@@ -108,24 +131,38 @@ public final class ChatItemRenderer {
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(drawX, drawY, 0.0F);
             guiGraphics.pose().scale(scale, scale, scale);
-            guiGraphics.renderFakeItem(entry.stack, 0, 0);
-            renderItemDecorationsConfigured(guiGraphics, font, entry.stack, 0, 0, showCount, showDurability);
+            if (fading) {
+                renderFadingItem(guiGraphics, entry.stack, fadeAlpha);
+                renderItemDecorationsFading(guiGraphics, font, entry.stack, 0, 0, showCount, showDurability, alpha);
+            } else {
+                guiGraphics.renderFakeItem(entry.stack, 0, 0);
+                renderItemDecorationsConfigured(guiGraphics, font, entry.stack, 0, 0, showCount, showDurability);
+            }
             guiGraphics.pose().popPose();
         }
 
         // Pass 3: ONE single batched GPU draw call for all animated overlays on this chat line
         if (hasAnimated) {
-            SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
-                for (IconEntry entry : icons) {
-                    if (entry.effect.isAnimated()) {
-                        float slotX = x + entry.xOffset;
-                        float cx = slotX + entry.advance * 0.5F;
-                        float cy = y + 3.5F;
-                        float phase = ChatEffectRenderer.phaseOffset(slotX, y);
-                        ChatEffectRenderer.emitOverlay(b, pose, entry.effect, cx, cy, iconSize, t, phase);
+            if (fading) {
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, fadeAlpha);
+            }
+            try {
+                SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
+                    for (IconEntry entry : icons) {
+                        if (entry.effect.isAnimated()) {
+                            float slotX = x + entry.xOffset;
+                            float cx = slotX + entry.advance * 0.5F;
+                            float cy = y + 3.5F;
+                            float phase = ChatEffectRenderer.phaseOffset(slotX, y);
+                            ChatEffectRenderer.emitOverlay(b, pose, entry.effect, cx, cy, iconSize, t, phase);
+                        }
                     }
+                });
+            } finally {
+                if (fading) {
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
-            });
+            }
         }
     }
 
@@ -287,6 +324,185 @@ public final class ChatItemRenderer {
 
             this.runBuffer.appendCodePoint(codePoint);
             return true;
+        }
+    }
+
+    private static void renderFadingItem(GuiGraphics guiGraphics, ItemStack stack, float fadeAlpha) {
+        if (stack.isEmpty() || fadeAlpha <= 0.015F) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        BakedModel model = minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(8.0F, 8.0F, 150.0F);
+        guiGraphics.pose().scale(16.0F, -16.0F, 16.0F);
+
+        boolean flatLight = !model.usesBlockLight();
+        if (flatLight) {
+            Lighting.setupForFlatItems();
+        }
+        guiGraphics.flush();
+        try {
+            TranslucentAlphaBufferSource alphaBuffer = new TranslucentAlphaBufferSource(guiGraphics.bufferSource(), fadeAlpha);
+            minecraft.getItemRenderer().render(
+                    stack,
+                    ItemDisplayContext.GUI,
+                    false,
+                    guiGraphics.pose(),
+                    alphaBuffer,
+                    LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY,
+                    model
+            );
+            guiGraphics.flush();
+        } finally {
+            if (flatLight) {
+                Lighting.setupFor3DItems();
+            }
+            guiGraphics.pose().popPose();
+        }
+    }
+
+    private static void renderItemDecorationsFading(
+            GuiGraphics guiGraphics,
+            Font font,
+            ItemStack stack,
+            int x,
+            int y,
+            boolean showCount,
+            boolean showDurability,
+            int alpha
+    ) {
+        if (stack.isEmpty() || alpha <= MIN_VISIBLE_ALPHA) {
+            return;
+        }
+        int alphaMask = alpha << 24;
+        if (showDurability && stack.isBarVisible()) {
+            int barWidth = stack.getBarWidth();
+            int barColor = stack.getBarColor();
+            int barX = x + 2;
+            int barY = y + 13;
+            guiGraphics.fill(RenderType.guiOverlay(), barX, barY, barX + 13, barY + 2, alphaMask);
+            guiGraphics.fill(RenderType.guiOverlay(), barX, barY, barX + barWidth, barY + 1, alphaMask | (barColor & 0xFFFFFF));
+        }
+        if (showCount && stack.getCount() > 1) {
+            String countText = String.valueOf(stack.getCount());
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(0.0F, 0.0F, 200.0F);
+            guiGraphics.drawString(font, countText, x + 19 - 2 - font.width(countText), y + 9, alphaMask | 0xFFFFFF, true);
+            guiGraphics.pose().popPose();
+        }
+    }
+
+    /**
+     * Remaps solid/cutout item render layers to translucent layers and scales vertex alpha (plus RGB for
+     * additive glint layers) so 3D chat item icons fade smoothly in sync with the chat line text.
+     */
+    private static final class TranslucentAlphaBufferSource implements MultiBufferSource {
+        private final MultiBufferSource delegate;
+        private final float alphaScale;
+
+        private TranslucentAlphaBufferSource(MultiBufferSource delegate, float alphaScale) {
+            this.delegate = delegate;
+            this.alphaScale = alphaScale;
+        }
+
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            boolean isGlint = type == RenderType.glint()
+                    || type == RenderType.glintTranslucent()
+                    || type == RenderType.entityGlint()
+                    || type == RenderType.entityGlintDirect()
+                    || type == RenderType.armorEntityGlint();
+            RenderType targetType = remapToTranslucent(type);
+            return new AlphaVertexConsumer(this.delegate.getBuffer(targetType), this.alphaScale, isGlint);
+        }
+
+        private static RenderType remapToTranslucent(RenderType type) {
+            if (type == Sheets.cutoutBlockSheet()
+                    || type == Sheets.solidBlockSheet()
+                    || type == RenderType.cutout()
+                    || type == RenderType.cutoutMipped()
+                    || type == RenderType.solid()) {
+                return Sheets.translucentItemSheet();
+            }
+            if (type == Sheets.chestSheet()) {
+                return RenderType.entityTranslucent(Sheets.CHEST_SHEET);
+            }
+            if (type == Sheets.shulkerBoxSheet()) {
+                return RenderType.entityTranslucent(Sheets.SHULKER_SHEET);
+            }
+            if (type == Sheets.shieldSheet()) {
+                return RenderType.entityTranslucent(Sheets.SHIELD_SHEET);
+            }
+            if (type == Sheets.bannerSheet()) {
+                return RenderType.entityTranslucent(Sheets.BANNER_SHEET);
+            }
+            if (type == Sheets.bedSheet()) {
+                return RenderType.entityTranslucent(Sheets.BED_SHEET);
+            }
+            if (type == Sheets.signSheet() || type == Sheets.hangingSignSheet()) {
+                return RenderType.entityTranslucent(Sheets.SIGN_SHEET);
+            }
+            return type;
+        }
+    }
+
+    private static final class AlphaVertexConsumer implements VertexConsumer {
+        private final VertexConsumer delegate;
+        private final float alphaScale;
+        private final boolean scaleRgb;
+
+        private AlphaVertexConsumer(VertexConsumer delegate, float alphaScale, boolean scaleRgb) {
+            this.delegate = delegate;
+            this.alphaScale = alphaScale;
+            this.scaleRgb = scaleRgb;
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            this.delegate.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            int outA = Math.round(alpha * this.alphaScale);
+            if (this.scaleRgb) {
+                this.delegate.setColor(
+                        Math.round(red * this.alphaScale),
+                        Math.round(green * this.alphaScale),
+                        Math.round(blue * this.alphaScale),
+                        outA
+                );
+            } else {
+                this.delegate.setColor(red, green, blue, outA);
+            }
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            this.delegate.setUv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            this.delegate.setUv1(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            this.delegate.setUv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float normalX, float normalY, float normalZ) {
+            this.delegate.setNormal(normalX, normalY, normalZ);
+            return this;
         }
     }
 
