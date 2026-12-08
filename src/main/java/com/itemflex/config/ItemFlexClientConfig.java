@@ -60,10 +60,10 @@ public final class ItemFlexClientConfig {
                 .defineEnum("trayPosition", TrayPosition.BOTTOM);
         TRAY_MARGIN_Y = BUILDER
                 .comment("Vertical margin (in pixels) between the screen edge and the TrayBar.")
-                .defineInRange("trayMarginY", 6, 0, 64);
+                .defineInRange("trayMarginY", 8, 0, 64);
         MAX_VISIBLE_TRAY_SLOTS = BUILDER
                 .comment("Maximum number of item icons shown at once in the TrayBar before grouping the rest under +N.")
-                .defineInRange("maxVisibleTraySlots", 8, 1, 12);
+                .defineInRange("maxVisibleTraySlots", 6, 1, 12);
         SHOW_OVERFLOW_BADGE = BUILDER
                 .comment("Show the +N overflow indicator in the TrayBar when more items are selected than fit visually.")
                 .define("showOverflowBadge", true);
@@ -72,7 +72,7 @@ public final class ItemFlexClientConfig {
                 .define("accentColor", "#4CC9F0", ItemFlexClientConfig::isValidHexColor);
         TRAY_OPACITY = BUILDER
                 .comment("Background opacity percentage (0 to 100) for the TrayBar. 0 hides the background completely.")
-                .defineInRange("trayOpacity", 85, 0, 100);
+                .defineInRange("trayOpacity", 78, 0, 100);
         SHOW_TRAY_BORDER = BUILDER
                 .comment("Draw the accent border around the TrayBar.")
                 .define("showTrayBorder", true);
@@ -96,7 +96,7 @@ public final class ItemFlexClientConfig {
                 .define("slotHighlightColor", "#4CC9F0", ItemFlexClientConfig::isValidHexColor);
         SLOT_HIGHLIGHT_OPACITY = BUILDER
                 .comment("Fill tint opacity percentage (0 to 100) for highlighted inventory slots.")
-                .defineInRange("slotHighlightOpacity", 20, 0, 100);
+                .defineInRange("slotHighlightOpacity", 28, 0, 100);
         PLAY_SOUND_FEEDBACK = BUILDER
                 .comment("Play a subtle UI click sound when flexing or selecting items.")
                 .define("playSoundFeedback", true);
@@ -114,11 +114,11 @@ public final class ItemFlexClientConfig {
 
     private static volatile boolean cachedShowSelectionTray = true;
     private static volatile TrayPosition cachedTrayPosition = TrayPosition.BOTTOM;
-    private static volatile int cachedTrayMarginY = 6;
-    private static volatile int cachedMaxVisibleTraySlots = 8;
+    private static volatile int cachedTrayMarginY = 8;
+    private static volatile int cachedMaxVisibleTraySlots = 6;
     private static volatile boolean cachedShowOverflowBadge = true;
     private static volatile int cachedAccentRgb = 0x4CC9F0;
-    private static volatile int cachedTrayOpacityPercent = 85;
+    private static volatile int cachedTrayOpacityPercent = 78;
     private static volatile boolean cachedShowTrayBorder = true;
     private static volatile boolean cachedTrayShowStackCount = true;
     private static volatile boolean cachedTrayShowDurabilityBar = true;
@@ -126,7 +126,7 @@ public final class ItemFlexClientConfig {
     private static volatile boolean cachedHighlightSelectedSlots = true;
     private static volatile SlotHighlightStyle cachedSlotHighlightStyle = SlotHighlightStyle.BORDER_AND_FILL;
     private static volatile int cachedSlotHighlightRgb = 0x4CC9F0;
-    private static volatile int cachedSlotHighlightOpacityPercent = 20;
+    private static volatile int cachedSlotHighlightOpacityPercent = 28;
     private static volatile boolean cachedPlaySoundFeedback = true;
 
     private ItemFlexClientConfig() {
@@ -293,11 +293,11 @@ public final class ItemFlexClientConfig {
 
         SHOW_SELECTION_TRAY.set(true);
         TRAY_POSITION.set(TrayPosition.BOTTOM);
-        TRAY_MARGIN_Y.set(6);
-        MAX_VISIBLE_TRAY_SLOTS.set(8);
+        TRAY_MARGIN_Y.set(8);
+        MAX_VISIBLE_TRAY_SLOTS.set(6);
         SHOW_OVERFLOW_BADGE.set(true);
         ACCENT_COLOR.set("#4CC9F0");
-        TRAY_OPACITY.set(85);
+        TRAY_OPACITY.set(78);
         SHOW_TRAY_BORDER.set(true);
         TRAY_SHOW_STACK_COUNT.set(true);
         TRAY_SHOW_DURABILITY_BAR.set(true);
@@ -305,7 +305,7 @@ public final class ItemFlexClientConfig {
         HIGHLIGHT_SELECTED_SLOTS.set(true);
         SLOT_HIGHLIGHT_STYLE.set(SlotHighlightStyle.BORDER_AND_FILL);
         SLOT_HIGHLIGHT_COLOR.set("#4CC9F0");
-        SLOT_HIGHLIGHT_OPACITY.set(20);
+        SLOT_HIGHLIGHT_OPACITY.set(28);
         PLAY_SOUND_FEEDBACK.set(true);
 
         if (SPEC.isLoaded()) {

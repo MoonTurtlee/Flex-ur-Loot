@@ -5,7 +5,11 @@
 
   "gui.itemflex.send": "Enviar",
   "gui.itemflex.clear": "X",
+  "gui.itemflex.to_chat_tooltip": "Insertar en el chat",
   "gui.itemflex.more_items": "+%s ítem(s) más:",
+  "gui.itemflex.autocomplete.held": "En mano (#)",
+  "gui.itemflex.autocomplete.inv": "Inventario",
+  "gui.itemflex.autocomplete.hint": "Tab: elegir · ↑↓: mover · Esc: cerrar",
 
   "gui.itemflex.visual_config.title": "ItemFlex — Configuración Visual",
   "gui.itemflex.visual_config.preview_chat": "Chat:",
@@ -46,6 +50,9 @@
   "gui.itemflex.visual_config.sound_feedback": "Sonido clic",
   "gui.itemflex.visual_config.guide": "Guía",
   "gui.itemflex.visual_config.reset": "Restablecer",
+  "gui.itemflex.visual_config.reset_confirm.title": "¿Restablecer configuración visual?",
+  "gui.itemflex.visual_config.reset_confirm.message": "Toda la configuración visual de ItemFlex (Chat, TrayBar e Inventario) volverá a sus valores por defecto.",
+  "gui.itemflex.visual_config.reset_confirm.yes": "Sí, restablecer",
   "gui.itemflex.visual_config.all_configs": "Config avanzada...",
 
   "gui.itemflex.guide.title": "ItemFlex — Guía de Efectos",
@@ -84,8 +91,8 @@
   "gui.itemflex.guide.factor.stacks.desc": "Acumular ítems valiosos multiplica puntos. Bloques comunes como piedra siempre dan 0.",
   "gui.itemflex.guide.factor.containers.title": "Shulkers y Bundles",
   "gui.itemflex.guide.factor.containers.desc": "Las cajas y sacos suman puntos extra por todos los tesoros guardados en su interior.",
-  "gui.itemflex.guide.factor.controls.title": "Cómo Mostrar Ítems",
-  "gui.itemflex.guide.factor.controls.desc": "Cursor + ALT+Clic izq. (al instante) · ALT+Clic der. (varios) · escribe [item] · /flex.",
+  "gui.itemflex.guide.factor.controls.title": "Cómo Mostrar y Pedir",
+  "gui.itemflex.guide.factor.controls.desc": "ALT+Clic izq. (al instante/EMI/JEI) · ALT+Clic der. (varios) · # o #item en chat · /flex.",
 
   "message.itemflex.empty_hand": "Debes tener un ítem en la mano para mostrarlo.",
   "message.itemflex.cooldown": "Espera %s segundo(s) antes de mostrar otro ítem.",
@@ -130,8 +137,8 @@
   "itemflex.configuration.cooldownSeconds": "Tiempo de espera (segundos, 0 = sin límite)",
   "itemflex.configuration.allowMultiItemFlex": "Permitir varios ítems por mensaje",
   "itemflex.configuration.maxItemsPerMessage": "Máximo de ítems por mensaje (0 = sin límite)",
-  "itemflex.configuration.enableChatPlaceholder": "Activar [item] en el chat",
-  "itemflex.configuration.maxPlaceholdersPerMessage": "Máximo de [item] por mensaje (0 = sin límite)",
+  "itemflex.configuration.enableChatPlaceholder": "Activar etiquetas # en el chat",
+  "itemflex.configuration.maxPlaceholdersPerMessage": "Máximo de etiquetas # por mensaje (0 = sin límite)",
   "itemflex.configuration.allowFlexEffects": "Permitir efectos visuales de flexeo",
   "itemflex.configuration.allowFlexShowcase": "Permitir animación aura pantalla completa",
   "itemflex.configuration.showcaseRadiusBlocks": "Radio de animación aura (bloques)",

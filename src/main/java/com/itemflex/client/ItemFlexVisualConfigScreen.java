@@ -4,12 +4,14 @@ import com.itemflex.config.ItemFlexClientConfig;
 import com.itemflex.flex.FlexEffect;
 import java.util.List;
 import java.util.function.IntConsumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -145,10 +147,7 @@ public final class ItemFlexVisualConfigScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                         Component.translatable("gui.itemflex.visual_config.reset"),
-                        button -> {
-                            ItemFlexClientConfig.resetDefaults();
-                            this.rebuildWidgets();
-                        })
+                        button -> openResetConfirmDialog())
                 .bounds(footerX + guideW + footerGap, footerY, resetW, 20)
                 .build());
 
@@ -168,6 +167,28 @@ public final class ItemFlexVisualConfigScreen extends Screen {
                         button -> this.onClose())
                 .bounds(footerX + guideW + footerGap + resetW + footerGap + advancedW + footerGap, footerY, doneW, 20)
                 .build());
+    }
+
+    private void openResetConfirmDialog() {
+        if (this.minecraft == null) {
+            return;
+        }
+        Component title = Component.translatable("gui.itemflex.visual_config.reset_confirm.title")
+                .withStyle(ChatFormatting.BOLD, ChatFormatting.RED);
+        Component message = Component.translatable("gui.itemflex.visual_config.reset_confirm.message");
+        Component yesLabel = Component.translatable("gui.itemflex.visual_config.reset_confirm.yes")
+                .withStyle(ChatFormatting.RED);
+        Component noLabel = Component.translatable("gui.cancel");
+
+        this.minecraft.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed) {
+                ItemFlexClientConfig.resetDefaults();
+                FlexSelectionTray.playClick(0.95F);
+            }
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(this);
+            }
+        }, title, message, yesLabel, noLabel));
     }
 
     private static <T> void setAndRefresh(ModConfigSpec.ConfigValue<T> target, T value) {

@@ -5,7 +5,11 @@
 
   "gui.itemflex.send": "Send",
   "gui.itemflex.clear": "X",
+  "gui.itemflex.to_chat_tooltip": "Insert into chat",
   "gui.itemflex.more_items": "+%s more item(s):",
+  "gui.itemflex.autocomplete.held": "Held (#)",
+  "gui.itemflex.autocomplete.inv": "Inventory",
+  "gui.itemflex.autocomplete.hint": "Tab: select · ↑↓: move · Esc: close",
 
   "gui.itemflex.visual_config.title": "ItemFlex — Visual Settings",
   "gui.itemflex.visual_config.preview_chat": "Chat:",
@@ -46,6 +50,9 @@
   "gui.itemflex.visual_config.sound_feedback": "Click Sound",
   "gui.itemflex.visual_config.guide": "Guide",
   "gui.itemflex.visual_config.reset": "Reset",
+  "gui.itemflex.visual_config.reset_confirm.title": "Reset Visual Settings?",
+  "gui.itemflex.visual_config.reset_confirm.message": "All ItemFlex visual settings (Chat, TrayBar, and Inventory) will return to their default values.",
+  "gui.itemflex.visual_config.reset_confirm.yes": "Yes, Reset",
   "gui.itemflex.visual_config.all_configs": "All Configs...",
 
   "gui.itemflex.guide.title": "ItemFlex — Effects Guide",
@@ -84,8 +91,8 @@
   "gui.itemflex.guide.factor.stacks.desc": "Stacking rare items multiplies score. Common blocks like stone or dirt always give 0.",
   "gui.itemflex.guide.factor.containers.title": "Shulkers & Bundles",
   "gui.itemflex.guide.factor.containers.desc": "Shulker Boxes and Bundles gain bonus points from every treasure stored inside.",
-  "gui.itemflex.guide.factor.controls.title": "How to Share Items",
-  "gui.itemflex.guide.factor.controls.desc": "Hover + ALT+Left Click (instant) · ALT+Right Click (multi) · type [item] in chat · /flex.",
+  "gui.itemflex.guide.factor.controls.title": "How to Share & Ask",
+  "gui.itemflex.guide.factor.controls.desc": "ALT+Left Click (instant/EMI/JEI) · ALT+Right Click (multi) · # or #item in chat · /flex.",
 
   "message.itemflex.empty_hand": "You must be holding an item to flex it.",
   "message.itemflex.cooldown": "Please wait %s second(s) before flexing another item.",
@@ -130,8 +137,8 @@
   "itemflex.configuration.cooldownSeconds": "Cooldown (seconds, 0 = unlimited)",
   "itemflex.configuration.allowMultiItemFlex": "Allow Multiple Items Per Message",
   "itemflex.configuration.maxItemsPerMessage": "Max Items Per Message (0 = unlimited)",
-  "itemflex.configuration.enableChatPlaceholder": "Enable [item] Chat Placeholder",
-  "itemflex.configuration.maxPlaceholdersPerMessage": "Max Placeholders Per Message (0 = unlimited)",
+  "itemflex.configuration.enableChatPlaceholder": "Enable # Chat Item Tags",
+  "itemflex.configuration.maxPlaceholdersPerMessage": "Max # Item Tags Per Message (0 = unlimited)",
   "itemflex.configuration.allowFlexEffects": "Allow Chat Flex Effects",
   "itemflex.configuration.allowFlexShowcase": "Allow Fullscreen Aura Showcase",
   "itemflex.configuration.showcaseRadiusBlocks": "Showcase Radius (blocks)",
