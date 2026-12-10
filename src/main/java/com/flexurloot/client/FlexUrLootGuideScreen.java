@@ -184,8 +184,7 @@ public final class FlexUrLootGuideScreen extends Screen {
         // Right-aligned next-tier hint
         guiGraphics.drawString(this.font, nextHint, x + panelW - rightW - 7, y + 7, 0x9AA5BA, false);
 
-        // Left-aligned held item summary: <Item> · <score> pts → <Tier> (scaled cleanly if needed, never chopped)
-        String scoreSuffix = " · " + score + " pts → ";
+        String scoreSuffix = " (" + score + " pts) → ";
         int availableLeftW = Math.max(60, (panelW - 38) - rightW);
         Component line = held.getHoverName().copy().withStyle(held.getRarity().getStyleModifier())
                 .append(Component.literal(scoreSuffix).withStyle(ChatFormatting.GRAY))

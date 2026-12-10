@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- Share Pokémon from party slots 1–6 with `/flex pokemon <slot>` or `#pokemon:<slot>` when Cobblemon 1.8.4 or newer is installed.
+- Click a shared Pokémon's name to expand a read-only chat card with a 3D portrait, moves, battle stats, IVs, and EVs. The card displays data from the moment it was shared and uses summary graphics from the installed copy of Cobblemon.
+- Share your Pokémon directly from Cobblemon's summary and PC with the same configurable shortcuts as inventory items. Use Alt + left click to send or Alt + right click to add to the selection tray.
+- Send the selected Pokémon from the tray or insert their party and PC references into a chat message.
+
 ## [1.2.0] - 2026-12-08
 
 ### Changed

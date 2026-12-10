@@ -1,10 +1,14 @@
 package com.flexurloot.event;
 
+import com.flexurloot.compat.CobblemonCompat;
+import com.flexurloot.compat.CobblemonPokemonSnapshot;
 import com.flexurloot.command.ModCommands;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.flex.FlexEffect;
+import com.flexurloot.flex.FlexPokemonSharing;
 import com.flexurloot.flex.FlexUrLootFormatter;
 import com.flexurloot.flex.FlexUrLootService;
+import com.flexurloot.network.FlexPokemonPayload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,16 +26,21 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import org.jetbrains.annotations.Nullable;
 
 public final class FlexUrLootEvents {
     /**
      * Matches:
      *  - Group 1: #inv:<slot> (specific player inventory slot, real prestige)
-     *  - Group 2: #<namespace:path|path> (catalog reference, no prestige)
+     *  - Group 2: #pokemon:<1-6> (Cobblemon party slot)
+     *  - Groups 3 and 4: #pokemon:pc:<box>:<slot> (Cobblemon PC position)
+     *  - Group 5: #<namespace:path|path> (catalog reference, no prestige)
      *  - Bare #: standalone # not preceded by a word char (allows !#, ¿#, (#, etc.) and followed by end/space/punctuation
      */
     private static final Pattern CHAT_TOKEN = Pattern.compile(
             "(?<![a-zA-Z0-9_])#inv:(\\d{1,2})(?=$|\\s|[.,!?;:)\\]}\"'¡¿])"
+                    + "|(?<![a-zA-Z0-9_])#pokemon:([1-6])(?=$|\\s|[.,!?;:)\\]}\"'¡¿])"
+                    + "|(?<![a-zA-Z0-9_])#pokemon:pc:(\\d{1,9}):(\\d{1,2})(?=$|\\s|[.,!?;:)\\]}\"'¡¿])"
                     + "|(?<![a-zA-Z0-9_])#([a-z0-9_.-]+(?::[a-z0-9_./-]+)?)(?=$|\\s|[.,!?;:)\\]}\"'¡¿])"
                     + "|(?<![a-zA-Z0-9_])#(?=$|\\s|[.,!?;:)\\]}\"'¡¿])",
             Pattern.CASE_INSENSITIVE
@@ -64,18 +73,45 @@ public final class FlexUrLootEvents {
         ServerPlayer player = event.getPlayer();
         int maxReplacements = FlexUrLootServerConfig.getMaxPlaceholdersPerMessage();
         boolean allowEffects = FlexUrLootServerConfig.isFlexEffectsAllowed();
+        boolean sharePokemon = CobblemonCompat.isAvailable();
         FlexEffect automaticEffect = allowEffects ? FlexEffect.AUTO : FlexEffect.NONE;
         String senderName = player.getDisplayName().getString();
 
-        // Pass 1: resolve all valid tokens so we know whether this message has 1 item (show name) or multiple (icons only)
+        // Resolve all valid references before deciding how to format the item names.
         List<ResolvedToken> resolvedTokens = new ArrayList<>(4);
         int ownedCount = 0;
         int referenceCount = 0;
+        ItemStack lastOwnedStack = ItemStack.EMPTY;
 
         matcher.reset();
         while (matcher.find() && (maxReplacements <= 0 || resolvedTokens.size() < maxReplacements)) {
             String invSlotGroup = matcher.group(1);
-            String catalogIdGroup = matcher.group(2);
+            String partySlotGroup = matcher.group(2);
+            String pcBoxGroup = matcher.group(3);
+            String catalogIdGroup = matcher.group(5);
+
+            if (pcBoxGroup != null) {
+                if (sharePokemon) {
+                    int box = Integer.parseInt(pcBoxGroup);
+                    int slot = Integer.parseInt(matcher.group(4));
+                    FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromPc(player, box, slot);
+                    if (pokemon != null) {
+                        resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon));
+                    }
+                }
+                continue;
+            }
+
+            if (partySlotGroup != null) {
+                if (sharePokemon) {
+                    FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromParty(player, Integer.parseInt(partySlotGroup));
+                    if (pokemon != null) {
+                        resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon));
+                    }
+                    continue;
+                }
+                catalogIdGroup = "pokemon:" + partySlotGroup;
+            }
 
             ItemStack stack = ItemStack.EMPTY;
             boolean isOwned = false;
@@ -103,9 +139,10 @@ public final class FlexUrLootEvents {
                 continue;
             }
 
-            resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), stack, isOwned));
+            resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), stack, isOwned, null));
             if (isOwned) {
                 ownedCount++;
+                lastOwnedStack = stack;
             } else {
                 referenceCount++;
             }
@@ -119,7 +156,7 @@ public final class FlexUrLootEvents {
         }
 
         // Rule: 1 item in message -> show icon + name; 2+ items -> icons ONLY (no names)
-        boolean includeName = resolvedTokens.size() == 1;
+        boolean includeName = ownedCount + referenceCount == 1;
         MutableComponent formattedMessage = Component.empty();
         int lastEnd = 0;
 
@@ -127,7 +164,10 @@ public final class FlexUrLootEvents {
             if (token.start > lastEnd) {
                 formattedMessage.append(Component.literal(rawText.substring(lastEnd, token.start)));
             }
-            if (token.owned) {
+            if (token.pokemon != null) {
+                FlexPokemonSharing.sendSnapshot(player, token.pokemon);
+                formattedMessage.append(token.pokemon.chatLink());
+            } else if (token.owned) {
                 formattedMessage.append(includeName
                         ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName)
                         : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName));
@@ -147,8 +187,7 @@ public final class FlexUrLootEvents {
 
         // Only trigger HUD/full-screen showcase when flexing 1 owned item (never for catalog references)
         if (ownedCount == 1 && referenceCount == 0) {
-            ResolvedToken solo = resolvedTokens.getFirst();
-            FlexUrLootService.broadcastShowcaseIfEligible(player, solo.stack, automaticEffect.resolveFor(solo.stack));
+            FlexUrLootService.broadcastShowcaseIfEligible(player, lastOwnedStack, automaticEffect.resolveFor(lastOwnedStack));
         }
     }
 
@@ -180,6 +219,6 @@ public final class FlexUrLootEvents {
         FlexUrLootService.clearCooldown(event.getEntity().getUUID());
     }
 
-    private record ResolvedToken(int start, int end, ItemStack stack, boolean owned) {
+    private record ResolvedToken(int start, int end, ItemStack stack, boolean owned, @Nullable FlexPokemonPayload pokemon) {
     }
 }

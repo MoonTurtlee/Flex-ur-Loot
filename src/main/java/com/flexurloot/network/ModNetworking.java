@@ -1,6 +1,8 @@
 package com.flexurloot.network;
 
+import com.flexurloot.compat.CobblemonCompat;
 import com.flexurloot.flex.FlexEffect;
+import com.flexurloot.flex.FlexPokemonSharing;
 import com.flexurloot.flex.FlexUrLootService;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +16,8 @@ public final class ModNetworking {
     };
     private static volatile Runnable clientGuideHandler = () -> {
     };
+    private static volatile Consumer<FlexPokemonPayload> clientPokemonHandler = payload -> {
+    };
 
     private ModNetworking() {
     }
@@ -26,6 +30,10 @@ public final class ModNetworking {
     public static void setClientGuideHandler(Runnable handler) {
         clientGuideHandler = handler != null ? handler : () -> {
         };
+    }
+
+    public static void setClientPokemonHandler(Consumer<FlexPokemonPayload> handler) {
+        clientPokemonHandler = handler;
     }
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
@@ -45,6 +53,22 @@ public final class ModNetworking {
                 OpenGuidePayload.STREAM_CODEC,
                 ModNetworking::handleOpenGuide
         );
+        if (CobblemonCompat.isAvailable()) {
+            registrar.playToServer(
+                    SharePokemonPayload.TYPE,
+                    SharePokemonPayload.STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(() -> {
+                        if (context.player() instanceof ServerPlayer player) {
+                            FlexPokemonSharing.shareSelection(player, payload.pokemon());
+                        }
+                    })
+            );
+            registrar.playToClient(
+                    FlexPokemonPayload.TYPE,
+                    FlexPokemonPayload.STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(() -> clientPokemonHandler.accept(payload))
+            );
+        }
     }
 
     private static void handleFlexItems(FlexItemsPayload payload, IPayloadContext context) {

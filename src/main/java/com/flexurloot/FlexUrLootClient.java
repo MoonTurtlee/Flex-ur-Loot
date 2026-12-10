@@ -5,6 +5,7 @@ import com.flexurloot.client.FlexUrLootClientEvents;
 import com.flexurloot.client.FlexUrLootGuideScreen;
 import com.flexurloot.client.FlexUrLootVisualConfigScreen;
 import com.flexurloot.client.ModKeyMappings;
+import com.flexurloot.client.PokemonChatCards;
 import com.flexurloot.config.FlexUrLootClientConfig;
 import com.flexurloot.config.FlexUrLootConfig;
 import com.flexurloot.network.ModNetworking;
@@ -29,6 +30,7 @@ public class FlexUrLootClient {
         NeoForge.EVENT_BUS.register(FlexUrLootClientEvents.class);
         ModNetworking.setClientShowcaseHandler(FlexShowcaseOverlay::handlePayload);
         ModNetworking.setClientGuideHandler(FlexUrLootGuideScreen::openFromServer);
+        ModNetworking.setClientPokemonHandler(PokemonChatCards::receive);
 
         container.registerConfig(ModConfig.Type.CLIENT, FlexUrLootClientConfig.SPEC);
         container.registerExtensionPoint(

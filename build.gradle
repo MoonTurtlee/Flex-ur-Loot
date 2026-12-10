@@ -27,7 +27,11 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    mavenCentral()
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule('maven.modrinth', 'cobblemon') }
+    }
 }
 
 base {
@@ -118,6 +122,10 @@ configurations {
 }
 
 dependencies {
+    // Cobblemon 1.8.4 for NeoForge. The game only loads the integration when Cobblemon is installed.
+    compileOnly('maven.modrinth:cobblemon:xsVHrAsY') { transitive = false }
+    compileOnly 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

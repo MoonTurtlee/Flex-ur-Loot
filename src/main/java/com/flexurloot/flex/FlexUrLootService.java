@@ -172,7 +172,7 @@ public final class FlexUrLootService {
                 player.sendSystemMessage(
                         Component.translatableWithFallback(
                                 "message.flexurloot.cooldown",
-                                "Please wait %s second(s) before flexing another item.",
+                                "Please wait %s second(s) before sharing again.",
                                 remainingSeconds
                         ).withStyle(ChatFormatting.YELLOW)
                 );

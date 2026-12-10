@@ -1,7 +1,9 @@
 package com.flexurloot.command;
 
+import com.flexurloot.compat.CobblemonCompat;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.flex.FlexEffect;
+import com.flexurloot.flex.FlexPokemonSharing;
 import com.flexurloot.flex.FlexUrLootService;
 import com.flexurloot.network.FlexShowcasePayload;
 import com.flexurloot.network.OpenGuidePayload;
@@ -47,6 +49,14 @@ public final class ModCommands {
 
         if (includeConfig) {
             root.then(buildConfigCommand());
+        }
+
+        if (CobblemonCompat.isAvailable()) {
+            root.then(Commands.literal("pokemon")
+                    .then(Commands.argument("slot", IntegerArgumentType.integer(1, FlexPokemonSharing.PARTY_SIZE))
+                            .executes(ctx -> FlexPokemonSharing.sharePartySlot(
+                                    ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "slot")
+                            ))));
         }
 
         root.then(Commands.argument("effect", StringArgumentType.word())

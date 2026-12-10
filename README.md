@@ -17,6 +17,11 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
   - Type **`#`** in chat (including after punctuation like `!#`, `¿#`, or `(#`) to open a visual autocomplete popup searching both **your inventory** (`#` held item, `#inv:<slot>` with real enchants & prestige) and the **full item catalog** (`#diamond`, `#create:precision_mechanism` as clean references without prestige effects).
   - **`/flex`** or **`/flexurloot`** — share the item currently held in your hand.
   - **`/flex guide`** or **`/flexurloot guide`** — open the in-game Prestige Guide, including a live score inspector for the item in your hand.
+- **Pokémon Chat Cards**
+  - With Cobblemon 1.8.4 or newer, type **`/flex pokemon 1`** or put **`#pokemon:1`** in a chat message. Use positions 1–6 to choose a Pokémon from your party.
+  - In the Cobblemon summary or PC, use **`ALT + Left Click`** on your Pokémon to share it. Use **`ALT + Right Click`** to select Pokémon for the tray, then press **`Enter`** or click **Send**. Click **`#`** to insert the selection into a chat message.
+  - Open the chat and click the Pokémon's name to expand its 3D portrait, moves, and stats. The card shows its stats at the time it was shared.
+  - Chat cards use summary graphics from the installed copy of Cobblemon.
 - **Automatic Prestige System & Visual Effects**
   - Items are scored automatically based on base item/material tier, enchantment levels & treasure enchants, armor trims, valuable stacks, shulker/bundle contents, and modded item stats.
   - **50 randomized visual variations** (10 per animated tier), synchronized across nearby players when a single item is shared.

@@ -1,5 +1,6 @@
 package com.flexurloot.client;
 
+import com.flexurloot.compat.CobblemonCompat;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.flex.FlexEffect;
 import com.flexurloot.flex.FlexUrLootFormatter;
@@ -31,6 +32,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public final class FlexUrLootClientEvents {
+    private static final boolean COBBLEMON_AVAILABLE = CobblemonCompat.isAvailable();
+
     private FlexUrLootClientEvents() {
     }
 
@@ -67,6 +70,11 @@ public final class FlexUrLootClientEvents {
         }
 
         InputConstants.Key pressedButton = InputConstants.Type.MOUSE.getOrCreate(event.getButton());
+        if (isPokemonScreen(screen) && (FlexSelectionTray.handleMouseClick(screen, mouseX, mouseY, event.getButton())
+                || CobblemonShareScreens.handleInput(screen, pressedButton, mouseX, mouseY))) {
+            event.setCanceled(true);
+            return;
+        }
         if (ModKeyMappings.FLEX_ITEM.isActiveAndMatches(pressedButton)
                 && tryInsertRecipeViewerItemToChat(mouseX, mouseY)) {
             event.setCanceled(true);
@@ -81,7 +89,8 @@ public final class FlexUrLootClientEvents {
                 return;
             }
             if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !Screen.hasShiftDown()) {
-                if (handleChatItemClick(event.getMouseX(), event.getMouseY())) {
+                if (PokemonChatCards.handleClick(event.getMouseX(), event.getMouseY())
+                        || handleChatItemClick(event.getMouseX(), event.getMouseY())) {
                     event.setCanceled(true);
                     return;
                 }
@@ -119,23 +128,36 @@ public final class FlexUrLootClientEvents {
             return;
         }
 
-        if (event.getScreen() instanceof AbstractContainerScreen<?> containerScreen) {
-            if (isTypingInTextField(containerScreen)) {
+        Screen screen = event.getScreen();
+        boolean pokemonScreen = isPokemonScreen(screen);
+        if (screen instanceof AbstractContainerScreen<?> || pokemonScreen) {
+            if (isTypingInTextField(screen)) {
                 return;
             }
 
             if (!FlexSelectionTray.isEmpty()
                     && (event.getKeyCode() == GLFW.GLFW_KEY_ENTER || event.getKeyCode() == GLFW.GLFW_KEY_KP_ENTER)) {
-                if (FlexSelectionTray.sendQueued(containerScreen)) {
+                if (FlexSelectionTray.sendQueued(screen)) {
                     event.setCanceled(true);
                     return;
                 }
             }
 
             InputConstants.Key pressedKey = InputConstants.getKey(event.getKeyCode(), event.getScanCode());
-            if (handleFlexInput(containerScreen, pressedKey)) {
+            if (screen instanceof AbstractContainerScreen<?> containerScreen && handleFlexInput(containerScreen, pressedKey)) {
                 event.setCanceled(true);
                 return;
+            }
+            if (pokemonScreen) {
+                Minecraft minecraft = Minecraft.getInstance();
+                double mouseX = minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth()
+                        / Math.max(1, minecraft.getWindow().getScreenWidth());
+                double mouseY = minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight()
+                        / Math.max(1, minecraft.getWindow().getScreenHeight());
+                if (CobblemonShareScreens.handleInput(screen, pressedKey, mouseX, mouseY)) {
+                    event.setCanceled(true);
+                    return;
+                }
             }
         }
 
@@ -173,6 +195,17 @@ public final class FlexUrLootClientEvents {
             FlexSelectionTray.renderTray(containerScreen, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
         } else if (screen instanceof ChatScreen chatScreen) {
             ChatItemAutocomplete.render(chatScreen, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+        } else if (isPokemonScreen(screen) && FlexSelectionTray.hasPokemonSelection(screen)) {
+            var graphics = event.getGuiGraphics();
+            graphics.pose().pushPose();
+            try {
+                // Cobblemon's summary uses depth 1000 for the party widget.
+                graphics.pose().translate(0, 0, 1000);
+                CobblemonShareScreens.renderHighlights(screen, graphics);
+                FlexSelectionTray.renderPokemonTray(screen, graphics, event.getMouseX(), event.getMouseY());
+            } finally {
+                graphics.pose().popPose();
+            }
         }
         // Only render showcase overlay over in-world gameplay screens (never Pause/Game Menu, Options, or Title Screen)
         Minecraft minecraft = Minecraft.getInstance();
@@ -183,11 +216,15 @@ public final class FlexUrLootClientEvents {
 
     @SubscribeEvent
     public static void onScreenClosing(ScreenEvent.Closing event) {
-        if (event.getScreen() instanceof AbstractContainerScreen<?>) {
+        if (event.getScreen() instanceof AbstractContainerScreen<?> || isPokemonScreen(event.getScreen())) {
             FlexSelectionTray.clear();
         } else if (event.getScreen() instanceof ChatScreen) {
             ChatItemAutocomplete.reset();
         }
+    }
+
+    private static boolean isPokemonScreen(Screen screen) {
+        return COBBLEMON_AVAILABLE && CobblemonShareScreens.supports(screen);
     }
 
     @SubscribeEvent
@@ -196,6 +233,7 @@ public final class FlexUrLootClientEvents {
         FlexShowcaseOverlay.clear();
         ChatItemRenderer.clearCache();
         ChatItemAutocomplete.clearIndex();
+        PokemonChatCards.clear();
     }
 
     private static boolean handleChatItemClick(double mouseX, double mouseY) {

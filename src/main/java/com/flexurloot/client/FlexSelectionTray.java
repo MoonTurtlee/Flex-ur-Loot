@@ -3,14 +3,18 @@ package com.flexurloot.client;
 import com.flexurloot.config.FlexUrLootClientConfig;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.network.FlexItemsPayload;
+import com.flexurloot.network.FlexPokemonPayload.Appearance;
+import com.flexurloot.network.SharePokemonPayload;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -21,6 +25,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 public final class FlexSelectionTray {
     public static final int SLOT_STEP = 18;
@@ -31,6 +36,7 @@ public final class FlexSelectionTray {
     private static final int TO_CHAT_BTN_WIDTH = 16;
 
     private static final int MAX_OVERFLOW_TOOLTIP_ITEMS = 12;
+    private static final int MAX_CHAT_LENGTH = 256;
     private static final int SCREEN_HORIZONTAL_MARGIN = 16;
 
     private static final int BASE_BG_RGB = 0x14161D;
@@ -51,25 +57,29 @@ public final class FlexSelectionTray {
     private static final Component TO_CHAT_TOOLTIP = Component.translatable("gui.flexurloot.to_chat_tooltip");
 
     private static final List<FlexItemsPayload.SlotEntry> SELECTED = new ArrayList<>();
+    private static final List<PokemonPreview> SELECTED_POKEMON = new ArrayList<>();
     private static final List<ItemStack> SCRATCH_VISIBLE_STACKS = new ArrayList<>(12);
     private static int activeContainerId = Integer.MIN_VALUE;
+    private static @Nullable Screen activePokemonScreen;
 
     private FlexSelectionTray() {
     }
 
     public static boolean isEmpty() {
-        return SELECTED.isEmpty();
+        return SELECTED.isEmpty() && SELECTED_POKEMON.isEmpty();
     }
 
     public static void clear() {
         SELECTED.clear();
         activeContainerId = Integer.MIN_VALUE;
+        SELECTED_POKEMON.clear();
+        activePokemonScreen = null;
     }
 
     public static boolean toggleSlot(AbstractContainerScreen<?> screen, FlexItemsPayload.SlotEntry entry) {
         int containerId = resolveContainerId(screen);
         if (activeContainerId != containerId) {
-            SELECTED.clear();
+            clear();
             activeContainerId = containerId;
         }
 
@@ -80,11 +90,7 @@ public final class FlexSelectionTray {
             return true;
         }
 
-        int serverLimit = FlexUrLootServerConfig.getMaxItemsPerMessage();
-        int effectiveLimit = serverLimit > 0
-                ? Math.min(serverLimit, FlexItemsPayload.MAX_WIRE_SLOTS)
-                : FlexItemsPayload.MAX_WIRE_SLOTS;
-        if (SELECTED.size() >= effectiveLimit) {
+        if (SELECTED.size() >= selectionLimit()) {
             playClick(0.55F);
             return true;
         }
@@ -94,7 +100,50 @@ public final class FlexSelectionTray {
         return true;
     }
 
-    public static boolean sendQueued(AbstractContainerScreen<?> screen) {
+    public static void togglePokemon(Screen screen, UUID id, Component name, Appearance appearance) {
+        if (screen != activePokemonScreen) {
+            clear();
+            activePokemonScreen = screen;
+        }
+        if (SELECTED_POKEMON.removeIf(entry -> entry.id().equals(id))) {
+            playClick(0.85F);
+        } else if (SELECTED_POKEMON.size() >= selectionLimit()) {
+            playClick(0.55F);
+        } else {
+            SELECTED_POKEMON.add(new PokemonPreview(id, name, new CobblemonPortrait(appearance)));
+            playClick(1.2F);
+        }
+    }
+
+    public static boolean hasPokemonSelection(Screen screen) {
+        return screen == activePokemonScreen && !SELECTED_POKEMON.isEmpty();
+    }
+
+    public static boolean isPokemonSelected(Screen screen, UUID id) {
+        return hasPokemonSelection(screen) && SELECTED_POKEMON.stream().anyMatch(entry -> entry.id().equals(id));
+    }
+
+    private static int selectionLimit() {
+        int configured = FlexUrLootServerConfig.getMaxItemsPerMessage();
+        return configured > 0 ? Math.min(configured, FlexItemsPayload.MAX_WIRE_SLOTS) : FlexItemsPayload.MAX_WIRE_SLOTS;
+    }
+
+    public static boolean sendQueued(Screen screen) {
+        if (hasPokemonSelection(screen)) {
+            ClientPacketListener connection = Minecraft.getInstance().getConnection();
+            if (connection == null || !connection.hasChannel(SharePokemonPayload.TYPE)) {
+                clear();
+                return false;
+            }
+            PacketDistributor.sendToServer(new SharePokemonPayload(SELECTED_POKEMON.stream().map(PokemonPreview::id).toList()));
+            clear();
+            playClick(1.35F);
+            return true;
+        }
+        return screen instanceof AbstractContainerScreen<?> container && sendQueuedItems(container);
+    }
+
+    private static boolean sendQueuedItems(AbstractContainerScreen<?> screen) {
         Minecraft minecraft = Minecraft.getInstance();
         pruneInvalid(screen, minecraft);
         if (SELECTED.isEmpty()) {
@@ -114,7 +163,42 @@ public final class FlexSelectionTray {
         return true;
     }
 
-    public static boolean insertQueuedIntoChat(AbstractContainerScreen<?> screen) {
+    public static boolean insertQueuedIntoChat(Screen screen) {
+        if (hasPokemonSelection(screen)) {
+            return insertQueuedPokemon();
+        }
+        return screen instanceof AbstractContainerScreen<?> container && insertQueuedItems(container);
+    }
+
+    private static boolean insertQueuedPokemon() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return false;
+        }
+        StringBuilder tokens = new StringBuilder();
+        for (PokemonPreview entry : SELECTED_POKEMON) {
+            String token = CobblemonShareScreens.chatToken(entry.id());
+            if (token.isEmpty()) {
+                continue;
+            }
+            if (tokens.length() + token.length() + 1 > MAX_CHAT_LENGTH) {
+                minecraft.player.displayClientMessage(Component.translatable("chat.flexurloot.pokemon.draft_limit"), false);
+                break;
+            }
+            tokens.append(token).append(' ');
+        }
+        if (tokens.isEmpty()) {
+            clear();
+            minecraft.player.displayClientMessage(Component.translatable("chat.flexurloot.pokemon.selection_unavailable"), false);
+            return true;
+        }
+        clear();
+        playClick(1.25F);
+        minecraft.setScreen(new ChatScreen(tokens.toString()));
+        return true;
+    }
+
+    private static boolean insertQueuedItems(AbstractContainerScreen<?> screen) {
         Minecraft minecraft = Minecraft.getInstance();
         pruneInvalid(screen, minecraft);
         if (SELECTED.isEmpty() || minecraft.player == null) {
@@ -184,6 +268,10 @@ public final class FlexSelectionTray {
     }
 
     public static void drawConfiguredSlotHighlight(GuiGraphics guiGraphics, int x, int y) {
+        drawConfiguredSlotHighlight(guiGraphics, x, y, 16, 16);
+    }
+
+    public static void drawConfiguredSlotHighlight(GuiGraphics guiGraphics, int x, int y, int width, int height) {
         if (!FlexUrLootClientConfig.isHighlightSelectedSlots()) {
             return;
         }
@@ -192,10 +280,10 @@ public final class FlexSelectionTray {
         int fillAlpha = Math.round(FlexUrLootClientConfig.getSlotHighlightOpacityPercent() * 2.55F);
 
         if (style != FlexUrLootClientConfig.SlotHighlightStyle.BORDER_ONLY && fillAlpha > 0) {
-            guiGraphics.fill(x, y, x + 16, y + 16, FlexUrLootClientConfig.withAlpha(rgb, fillAlpha));
+            guiGraphics.fill(x, y, x + width, y + height, FlexUrLootClientConfig.withAlpha(rgb, fillAlpha));
         }
         if (style != FlexUrLootClientConfig.SlotHighlightStyle.FILL_ONLY) {
-            drawBorder(guiGraphics, x, y, 16, 16, FlexUrLootClientConfig.withAlpha(rgb, 0xFF));
+            drawBorder(guiGraphics, x, y, width, height, FlexUrLootClientConfig.withAlpha(rgb, 0xFF));
         }
     }
 
@@ -222,9 +310,9 @@ public final class FlexSelectionTray {
                 SCRATCH_VISIBLE_STACKS.add(resolveLiveStack(screen, minecraft, SELECTED.get(i)));
             }
 
-            HoverResult hover = renderTrayPanel(guiGraphics, font, layout, SCRATCH_VISIBLE_STACKS, mouseX, mouseY, true);
-            if (!hover.hoveredStack.isEmpty()) {
-                guiGraphics.renderTooltip(font, hover.hoveredStack, mouseX, mouseY);
+            HoverResult hover = renderTrayPanel(guiGraphics, font, layout, SCRATCH_VISIBLE_STACKS, List.of(), mouseX, mouseY, true);
+            if (hover.hoveredSlot >= 0) {
+                guiGraphics.renderTooltip(font, SCRATCH_VISIBLE_STACKS.get(hover.hoveredSlot), mouseX, mouseY);
             } else if (hover.overflowHovered) {
                 List<Component> overflowTooltip = buildOverflowTooltip(screen, minecraft, layout.visibleCount);
                 if (!overflowTooltip.isEmpty()) {
@@ -235,6 +323,32 @@ public final class FlexSelectionTray {
             }
         } finally {
             SCRATCH_VISIBLE_STACKS.clear();
+        }
+    }
+
+    public static void renderPokemonTray(Screen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!hasPokemonSelection(screen) || !FlexUrLootClientConfig.isShowSelectionTray()) {
+            return;
+        }
+        Font font = Minecraft.getInstance().font;
+        TrayLayout layout = computeLayout(screen.width, screen.height, SELECTED_POKEMON.size(), font);
+        HoverResult hover = renderTrayPanel(graphics, font, layout, List.of(), SELECTED_POKEMON, mouseX, mouseY, true);
+        if (hover.hoveredSlot >= 0) {
+            graphics.renderTooltip(font, SELECTED_POKEMON.get(hover.hoveredSlot).name(), mouseX, mouseY);
+        } else if (hover.overflowHovered) {
+            List<Component> lines = new ArrayList<>();
+            int shownUntil = Math.min(SELECTED_POKEMON.size(), layout.visibleCount + MAX_OVERFLOW_TOOLTIP_ITEMS);
+            lines.add(Component.translatable("gui.flexurloot.more_pokemon", SELECTED_POKEMON.size() - layout.visibleCount)
+                    .withStyle(ChatFormatting.AQUA));
+            for (int index = layout.visibleCount; index < shownUntil; index++) {
+                lines.add(SELECTED_POKEMON.get(index).name());
+            }
+            if (shownUntil < SELECTED_POKEMON.size()) {
+                lines.add(Component.literal("... +" + (SELECTED_POKEMON.size() - shownUntil)).withStyle(ChatFormatting.GRAY));
+            }
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        } else if (hover.toChatHovered) {
+            graphics.renderTooltip(font, TO_CHAT_TOOLTIP, mouseX, mouseY);
         }
     }
 
@@ -253,7 +367,7 @@ public final class FlexSelectionTray {
             for (int i = 0; i < layout.visibleCount; i++) {
                 SCRATCH_VISIBLE_STACKS.add(sampleItems.get(i % sampleItems.size()));
             }
-            renderTrayPanel(guiGraphics, font, layout, SCRATCH_VISIBLE_STACKS, Integer.MIN_VALUE, Integer.MIN_VALUE, false);
+            renderTrayPanel(guiGraphics, font, layout, SCRATCH_VISIBLE_STACKS, List.of(), Integer.MIN_VALUE, Integer.MIN_VALUE, false);
         } finally {
             SCRATCH_VISIBLE_STACKS.clear();
         }
@@ -264,6 +378,7 @@ public final class FlexSelectionTray {
             Font font,
             TrayLayout layout,
             List<ItemStack> visibleStacks,
+            List<PokemonPreview> pokemon,
             int mouseX,
             int mouseY,
             boolean interactive
@@ -348,38 +463,61 @@ public final class FlexSelectionTray {
         int clearTextX = layout.clearX + (layout.clearWidth - font.width(CLEAR_LABEL)) / 2;
         guiGraphics.drawString(font, CLEAR_LABEL, clearTextX, layout.buttonY + 4, 0xFFFFFF, true);
 
-        ItemStack hoveredStack = ItemStack.EMPTY;
-        for (int i = 0; i < visibleStacks.size(); i++) {
+        int hoveredSlot = -1;
+        for (int i = 0; i < layout.visibleCount; i++) {
             int slotX = layout.slotsStartX + i * SLOT_STEP;
             int slotY = layout.slotsY;
             boolean hovered = interactive && isInside(mouseX, mouseY, slotX, slotY, 16, 16);
 
-            ItemStack stack = visibleStacks.get(i);
-            if (!stack.isEmpty()) {
+            if (!pokemon.isEmpty()) {
+                renderPokemonPreview(pokemon.get(i), guiGraphics, font, slotX, slotY);
+            } else {
+                ItemStack stack = visibleStacks.get(i);
+                if (stack.isEmpty()) {
+                    continue;
+                }
                 guiGraphics.renderFakeItem(stack, slotX, slotY);
                 ChatItemRenderer.renderItemDecorationsConfigured(guiGraphics, font, stack, slotX, slotY, showCount, showDurability);
-                if (hovered) {
-                    hoveredStack = stack;
-                }
+            }
+            if (hovered) {
+                hoveredSlot = i;
             }
         }
         guiGraphics.pose().popPose();
 
-        return new HoverResult(hoveredStack, overflowHovered, toChatHovered);
+        return new HoverResult(hoveredSlot, overflowHovered, toChatHovered);
     }
 
-    public static boolean handleMouseClick(AbstractContainerScreen<?> screen, double mouseX, double mouseY, int button) {
-        if (button != 0 || SELECTED.isEmpty() || !FlexUrLootClientConfig.isShowSelectionTray()) {
+    private static void renderPokemonPreview(PokemonPreview pokemon, GuiGraphics graphics, Font font, int x, int y) {
+        graphics.enableScissor(x, y, x + 16, y + 16);
+        try {
+            if (!pokemon.portrait().render(graphics, x, y, 16, 255)) {
+                graphics.drawString(font, "?", x + (16 - font.width("?")) / 2, y + 4, 0xFFFFFF, false);
+            }
+        } finally {
+            graphics.flush();
+            graphics.disableScissor();
+        }
+    }
+
+    public static boolean handleMouseClick(Screen screen, double mouseX, double mouseY, int button) {
+        if (button != 0 || !FlexUrLootClientConfig.isShowSelectionTray()) {
             return false;
         }
 
         Minecraft minecraft = Minecraft.getInstance();
-        pruneInvalid(screen, minecraft);
-        if (SELECTED.isEmpty()) {
+        List<?> selection = SELECTED_POKEMON;
+        if (screen instanceof AbstractContainerScreen<?> container) {
+            pruneInvalid(container, minecraft);
+            selection = SELECTED;
+        } else if (screen != activePokemonScreen) {
+            return false;
+        }
+        if (selection.isEmpty()) {
             return false;
         }
 
-        TrayLayout layout = computeLayout(screen.width, screen.height, SELECTED.size(), minecraft.font);
+        TrayLayout layout = computeLayout(screen.width, screen.height, selection.size(), minecraft.font);
         if (!isInside(mouseX, mouseY, layout.x, layout.y, layout.width, TRAY_HEIGHT)) {
             return false;
         }
@@ -388,7 +526,7 @@ public final class FlexSelectionTray {
             int slotX = layout.slotsStartX + i * SLOT_STEP;
             int slotY = layout.slotsY;
             if (isInside(mouseX, mouseY, slotX - 1, slotY - 1, 18, 18)) {
-                SELECTED.remove(i);
+                selection.remove(i);
                 playClick(0.85F);
                 return true;
             }
@@ -617,7 +755,10 @@ public final class FlexSelectionTray {
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
-    private record HoverResult(ItemStack hoveredStack, boolean overflowHovered, boolean toChatHovered) {
+    private record PokemonPreview(UUID id, Component name, CobblemonPortrait portrait) {
+    }
+
+    private record HoverResult(int hoveredSlot, boolean overflowHovered, boolean toChatHovered) {
     }
 
     private record TrayLayout(
