@@ -4,6 +4,7 @@ import java.util.Locale;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class FlexUrLootClientConfig {
+    private static final boolean DEFAULT_FULLSCREEN_SHOWCASE = false;
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     // --- Chat ---
@@ -47,8 +48,8 @@ public final class FlexUrLootClientConfig {
                 .comment("Render flashy animated visual effects around flexed items in chat (client-only visual preference).")
                 .define("chatShowFlexEffects", true);
         CHAT_SHOW_FULLSCREEN_SHOWCASE = BUILDER
-                .comment("Display the HUD/full-screen showcase animation when a single emerald/golden/flame/electric/cosmic item is flexed within range (client-only).")
-                .define("chatShowFullscreenShowcase", true);
+                .comment("Show HUD/full-screen animations for shared items, including chat replays. Off by default (client-only).")
+                .define("chatShowFullscreenShowcase", DEFAULT_FULLSCREEN_SHOWCASE);
         BUILDER.pop();
 
         BUILDER.comment("Visual settings for the floating multi-item TrayBar.").push("traybar");
@@ -110,7 +111,7 @@ public final class FlexUrLootClientConfig {
     private static volatile boolean cachedChatShowStackCount = true;
     private static volatile boolean cachedChatShowDurabilityBar = true;
     private static volatile boolean cachedChatShowFlexEffects = true;
-    private static volatile boolean cachedChatShowFullscreenShowcase = true;
+    private static volatile boolean cachedChatShowFullscreenShowcase = DEFAULT_FULLSCREEN_SHOWCASE;
 
     private static volatile boolean cachedShowSelectionTray = true;
     private static volatile TrayPosition cachedTrayPosition = TrayPosition.BOTTOM;
@@ -289,7 +290,7 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_STACK_COUNT.set(true);
         CHAT_SHOW_DURABILITY_BAR.set(true);
         CHAT_SHOW_FLEX_EFFECTS.set(true);
-        CHAT_SHOW_FULLSCREEN_SHOWCASE.set(true);
+        CHAT_SHOW_FULLSCREEN_SHOWCASE.set(DEFAULT_FULLSCREEN_SHOWCASE);
 
         SHOW_SELECTION_TRAY.set(true);
         TRAY_POSITION.set(TrayPosition.BOTTOM);

@@ -265,17 +265,15 @@ public final class FlexUrLootClientEvents {
             }
             effect = FlexEffect.AUTO.resolveFor(stack);
         }
-        if (!effect.hasShowcase()) {
-            return false;
-        }
-
         Component senderName = (insertion != null && !insertion.isBlank())
                 ? Component.literal(insertion)
                 : Component.literal("Flex ur Loot");
 
-        minecraft.setScreen(null);
-        FlexShowcaseOverlay.trigger(senderName, stack, effect);
-        return true;
+        if (FlexShowcaseOverlay.trigger(senderName, stack, effect)) {
+            minecraft.setScreen(null);
+            return true;
+        }
+        return false;
     }
 
     private static boolean tryInsertRecipeViewerItemToChat(double mouseX, double mouseY) {

@@ -68,20 +68,21 @@ public final class FlexShowcaseOverlay {
     }
 
     public static void handlePayload(FlexShowcasePayload payload) {
-        if (!FlexUrLootClientConfig.isChatShowFullscreenShowcase() || !FlexUrLootClientConfig.isChatShowFlexEffects()) {
+        if (!FlexUrLootClientConfig.isChatShowFlexEffects()) {
             return;
         }
         FlexEffect effect = FlexEffect.fromId(payload.effectId());
         trigger(payload.senderName(), payload.stack(), effect, payload.variant());
     }
 
-    public static void trigger(Component senderName, ItemStack stack, FlexEffect effect) {
-        trigger(senderName, stack, effect, ThreadLocalRandom.current().nextInt(FlexShowcaseVariants.COUNT));
+    public static boolean trigger(Component senderName, ItemStack stack, FlexEffect effect) {
+        return trigger(senderName, stack, effect, ThreadLocalRandom.current().nextInt(FlexShowcaseVariants.COUNT));
     }
 
-    public static void trigger(Component senderName, ItemStack stack, FlexEffect effect, int variantIndex) {
-        if (stack == null || stack.isEmpty() || effect == null || !effect.hasShowcase()) {
-            return;
+    private static boolean trigger(Component senderName, ItemStack stack, FlexEffect effect, int variantIndex) {
+        if (!FlexUrLootClientConfig.isChatShowFullscreenShowcase()
+                || stack == null || stack.isEmpty() || effect == null || !effect.hasShowcase()) {
+            return false;
         }
         long durationMs = switch (effect) {
             case EMERALD -> 1950L;
@@ -114,6 +115,7 @@ public final class FlexShowcaseOverlay {
                 senderLine, itemName, senderWidth, itemNameWidth, nameScale, ringColors
         );
         playShowcaseSound(effect, spec);
+        return true;
     }
 
     public static void render(GuiGraphics guiGraphics) {

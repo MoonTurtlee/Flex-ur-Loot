@@ -24,8 +24,7 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
   - Chat cards use summary graphics from the installed copy of Cobblemon.
 - **Automatic Prestige System & Visual Effects**
   - Items are scored automatically based on base item/material tier, enchantment levels & treasure enchants, armor trims, valuable stacks, shulker/bundle contents, and modded item stats.
-  - **50 randomized visual variations** (10 per animated tier), synchronized across nearby players when a single item is shared.
-  - **Left-click** any flexed item in chat to replay its animation locally from anywhere in the world.
+  - Enable **HUD Showcase** to see the 50 animation variations when nearby players share items. Left-click a flexed item in chat to replay its animation locally.
 
 | Tier | Score | Chat & HUD Animation | Examples |
 | :--- | :---: | :--- | :--- |
@@ -53,7 +52,7 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
 ## Configuration
 
 ### Client (*Mods → Flex ur Loot → Config* / `config/flexurloot-client.toml`)
-- **Chat:** icon size (`6–12px`, default `8px`), stack count, durability bar, chat effects toggle, HUD showcase toggle.
+- **Chat:** icon size (`6–12px`, default `8px`), stack count, durability bar, chat effects toggle, and HUD Showcase (off by default).
 - **TrayBar:** visibility, top/bottom position (auto-avoids EMI/JEI bottom search bars), margin, visible slot count (`1–12`), `+N` overflow badge, accent color, opacity, border, stack count, and durability bar.
 - **Inventory:** slot highlight toggle, style (`Border & Fill`, `Border Only`, `Fill Only`), color, fill opacity, and UI click sounds.
 - Includes a live preview card and a confirmation prompt on **Reset** to prevent accidental resets.
