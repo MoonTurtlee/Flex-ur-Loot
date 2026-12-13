@@ -315,7 +315,7 @@ public final class ChatItemAutocomplete {
                 }
                 return -1;
             }
-            if (isTokenTerminator(c)) {
+            if (isTokenTerminator(c) || c == '@') {
                 return -1;
             }
             pos--;

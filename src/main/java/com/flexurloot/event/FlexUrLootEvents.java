@@ -4,14 +4,19 @@ import com.flexurloot.compat.CobblemonCompat;
 import com.flexurloot.compat.CobblemonPokemonSnapshot;
 import com.flexurloot.command.ModCommands;
 import com.flexurloot.config.FlexUrLootServerConfig;
+import com.flexurloot.flex.ChatMentionService;
 import com.flexurloot.flex.FlexEffect;
 import com.flexurloot.flex.FlexPokemonSharing;
 import com.flexurloot.flex.FlexUrLootFormatter;
 import com.flexurloot.flex.FlexUrLootService;
 import com.flexurloot.network.FlexPokemonPayload;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -56,17 +61,16 @@ public final class FlexUrLootEvents {
 
     @SubscribeEvent
     public static void onServerChat(ServerChatEvent event) {
-        if (!FlexUrLootServerConfig.isChatPlaceholderEnabled()) {
+        boolean placeholdersEnabled = FlexUrLootServerConfig.isChatPlaceholderEnabled();
+        boolean mentionsEnabled = FlexUrLootServerConfig.isChatMentionsEnabled();
+        if (!placeholdersEnabled && !mentionsEnabled) {
             return;
         }
 
         String rawText = event.getRawText();
-        if (rawText.indexOf('#') < 0) {
-            return;
-        }
-
-        Matcher matcher = CHAT_TOKEN.matcher(rawText);
-        if (!matcher.find()) {
+        boolean hasHash = placeholdersEnabled && rawText.indexOf('#') >= 0;
+        boolean hasAt = mentionsEnabled && rawText.indexOf('@') >= 0;
+        if (!hasHash && !hasAt) {
             return;
         }
 
@@ -77,82 +81,114 @@ public final class FlexUrLootEvents {
         FlexEffect automaticEffect = allowEffects ? FlexEffect.AUTO : FlexEffect.NONE;
         String senderName = player.getDisplayName().getString();
 
-        // Resolve all valid references before deciding how to format the item names.
+        // 1. Resolve all valid # item / Pokémon tokens before deciding how to format names.
         List<ResolvedToken> resolvedTokens = new ArrayList<>(4);
         int ownedCount = 0;
         int referenceCount = 0;
         ItemStack lastOwnedStack = ItemStack.EMPTY;
 
-        matcher.reset();
-        while (matcher.find() && (maxReplacements <= 0 || resolvedTokens.size() < maxReplacements)) {
-            String invSlotGroup = matcher.group(1);
-            String partySlotGroup = matcher.group(2);
-            String pcBoxGroup = matcher.group(3);
-            String catalogIdGroup = matcher.group(5);
+        if (hasHash) {
+            Matcher matcher = CHAT_TOKEN.matcher(rawText);
+            while (matcher.find() && (maxReplacements <= 0 || resolvedTokens.size() < maxReplacements)) {
+                String invSlotGroup = matcher.group(1);
+                String partySlotGroup = matcher.group(2);
+                String pcBoxGroup = matcher.group(3);
+                String catalogIdGroup = matcher.group(5);
 
-            if (pcBoxGroup != null) {
-                if (sharePokemon) {
-                    int box = Integer.parseInt(pcBoxGroup);
-                    int slot = Integer.parseInt(matcher.group(4));
-                    FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromPc(player, box, slot);
-                    if (pokemon != null) {
-                        resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon));
-                    }
-                }
-                continue;
-            }
-
-            if (partySlotGroup != null) {
-                if (sharePokemon) {
-                    FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromParty(player, Integer.parseInt(partySlotGroup));
-                    if (pokemon != null) {
-                        resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon));
+                if (pcBoxGroup != null) {
+                    if (sharePokemon) {
+                        int box = Integer.parseInt(pcBoxGroup);
+                        int slot = Integer.parseInt(matcher.group(4));
+                        FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromPc(player, box, slot);
+                        if (pokemon != null) {
+                            resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon, null));
+                        }
                     }
                     continue;
                 }
-                catalogIdGroup = "pokemon:" + partySlotGroup;
-            }
 
-            ItemStack stack = ItemStack.EMPTY;
-            boolean isOwned = false;
+                if (partySlotGroup != null) {
+                    if (sharePokemon) {
+                        FlexPokemonPayload pokemon = CobblemonPokemonSnapshot.fromParty(player, Integer.parseInt(partySlotGroup));
+                        if (pokemon != null) {
+                            resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), ItemStack.EMPTY, false, pokemon, null));
+                        }
+                        continue;
+                    }
+                    catalogIdGroup = "pokemon:" + partySlotGroup;
+                }
 
-            if (invSlotGroup != null) {
-                int slotIdx = parseIntSafe(invSlotGroup, -1);
-                if (slotIdx >= 0 && slotIdx < player.getInventory().getContainerSize()) {
-                    ItemStack invStack = player.getInventory().getItem(slotIdx);
-                    if (!invStack.isEmpty()) {
-                        stack = invStack.copy();
+                ItemStack stack = ItemStack.EMPTY;
+                boolean isOwned = false;
+
+                if (invSlotGroup != null) {
+                    int slotIdx = parseIntSafe(invSlotGroup, -1);
+                    if (slotIdx >= 0 && slotIdx < player.getInventory().getContainerSize()) {
+                        ItemStack invStack = player.getInventory().getItem(slotIdx);
+                        if (!invStack.isEmpty()) {
+                            stack = invStack.copy();
+                            isOwned = true;
+                        }
+                    }
+                } else if (catalogIdGroup != null) {
+                    stack = resolveCatalogReference(catalogIdGroup);
+                } else {
+                    ItemStack held = FlexUrLootService.getHeldItem(player);
+                    if (!held.isEmpty()) {
+                        stack = held.copy();
                         isOwned = true;
                     }
                 }
-            } else if (catalogIdGroup != null) {
-                stack = resolveCatalogReference(catalogIdGroup);
-            } else {
-                ItemStack held = FlexUrLootService.getHeldItem(player);
-                if (!held.isEmpty()) {
-                    stack = held.copy();
-                    isOwned = true;
+
+                if (stack.isEmpty()) {
+                    continue;
+                }
+
+                resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), stack, isOwned, null, null));
+                if (isOwned) {
+                    ownedCount++;
+                    lastOwnedStack = stack;
+                } else {
+                    referenceCount++;
                 }
             }
 
-            if (stack.isEmpty()) {
-                continue;
+            if (!resolvedTokens.isEmpty() && !FlexUrLootService.consumeCooldown(player)) {
+                resolvedTokens.clear();
+                ownedCount = 0;
+                referenceCount = 0;
+                lastOwnedStack = ItemStack.EMPTY;
             }
+        }
 
-            resolvedTokens.add(new ResolvedToken(matcher.start(), matcher.end(), stack, isOwned, null));
-            if (isOwned) {
-                ownedCount++;
-                lastOwnedStack = stack;
-            } else {
-                referenceCount++;
+        // 2. Resolve @player mentions without overlapping any # placeholder tokens.
+        Map<UUID, ServerPlayer> mentionedTargets = new LinkedHashMap<>();
+        if (hasAt) {
+            int maxMentions = FlexUrLootServerConfig.getMaxMentionsPerMessage();
+            int mentionCount = 0;
+            Matcher mentionMatcher = ChatMentionService.MENTION_TOKEN.matcher(rawText);
+            while (mentionMatcher.find() && (maxMentions <= 0 || mentionCount < maxMentions)) {
+                int start = mentionMatcher.start();
+                int end = mentionMatcher.end();
+                if (overlapsAny(resolvedTokens, start, end)) {
+                    continue;
+                }
+                ServerPlayer target = ChatMentionService.resolveOnlinePlayer(player.server, mentionMatcher.group(1));
+                if (target == null) {
+                    continue;
+                }
+                resolvedTokens.add(new ResolvedToken(start, end, ItemStack.EMPTY, false, null, target));
+                mentionedTargets.putIfAbsent(target.getUUID(), target);
+                mentionCount++;
             }
         }
 
         if (resolvedTokens.isEmpty()) {
             return;
         }
-        if (!FlexUrLootService.consumeCooldown(player)) {
-            return;
+
+        if (resolvedTokens.size() > 1) {
+            resolvedTokens.sort(Comparator.comparingInt(ResolvedToken::start));
         }
 
         // Rule: 1 item in message -> show icon + name; 2+ items -> icons ONLY (no names)
@@ -164,7 +200,9 @@ public final class FlexUrLootEvents {
             if (token.start > lastEnd) {
                 formattedMessage.append(Component.literal(rawText.substring(lastEnd, token.start)));
             }
-            if (token.pokemon != null) {
+            if (token.mention != null) {
+                formattedMessage.append(ChatMentionService.formatMention(token.mention));
+            } else if (token.pokemon != null) {
                 FlexPokemonSharing.sendSnapshot(player, token.pokemon);
                 formattedMessage.append(token.pokemon.chatLink());
             } else if (token.owned) {
@@ -185,10 +223,23 @@ public final class FlexUrLootEvents {
 
         event.setMessage(formattedMessage);
 
+        if (!mentionedTargets.isEmpty()) {
+            ChatMentionService.notifyMentionedPlayers(player, mentionedTargets.values());
+        }
+
         // Only trigger HUD/full-screen showcase when flexing 1 owned item (never for catalog references)
         if (ownedCount == 1 && referenceCount == 0) {
             FlexUrLootService.broadcastShowcaseIfEligible(player, lastOwnedStack, automaticEffect.resolveFor(lastOwnedStack));
         }
+    }
+
+    private static boolean overlapsAny(List<ResolvedToken> tokens, int start, int end) {
+        for (ResolvedToken existing : tokens) {
+            if (start < existing.end && end > existing.start) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ItemStack resolveCatalogReference(String rawId) {
@@ -216,9 +267,18 @@ public final class FlexUrLootEvents {
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        FlexUrLootService.clearCooldown(event.getEntity().getUUID());
+        UUID playerId = event.getEntity().getUUID();
+        FlexUrLootService.clearCooldown(playerId);
+        ChatMentionService.clearCooldown(playerId);
     }
 
-    private record ResolvedToken(int start, int end, ItemStack stack, boolean owned, @Nullable FlexPokemonPayload pokemon) {
+    private record ResolvedToken(
+            int start,
+            int end,
+            ItemStack stack,
+            boolean owned,
+            @Nullable FlexPokemonPayload pokemon,
+            @Nullable ServerPlayer mention
+    ) {
     }
 }

@@ -13,6 +13,9 @@ public final class FlexUrLootServerConfig {
     public static final ModConfigSpec.BooleanValue ALLOW_FLEX_EFFECTS;
     public static final ModConfigSpec.BooleanValue ALLOW_FLEX_SHOWCASE;
     public static final ModConfigSpec.IntValue SHOWCASE_RADIUS_BLOCKS;
+    public static final ModConfigSpec.BooleanValue ENABLE_CHAT_MENTIONS;
+    public static final ModConfigSpec.IntValue MAX_MENTIONS_PER_MESSAGE;
+    public static final ModConfigSpec.IntValue MENTION_COOLDOWN_SECONDS;
 
     static {
         BUILDER.comment(
@@ -27,7 +30,10 @@ public final class FlexUrLootServerConfig {
                 "  maxPlaceholdersPerMessage = 3",
                 "  allowFlexEffects = true",
                 "  allowFlexShowcase = true",
-                "  showcaseRadiusBlocks = 50"
+                "  showcaseRadiusBlocks = 50",
+                "  enableChatMentions = true",
+                "  maxMentionsPerMessage = 3",
+                "  mentionCooldownSeconds = 5"
         ).push("limits");
 
         COOLDOWN_SECONDS = BUILDER
@@ -62,6 +68,18 @@ public final class FlexUrLootServerConfig {
                 .comment("Maximum distance in blocks from the flexing player to trigger the full-screen showcase animation. Default: 50.")
                 .defineInRange("showcaseRadiusBlocks", 50, 1, 1000);
 
+        ENABLE_CHAT_MENTIONS = BUILDER
+                .comment("Highlight @player mentions in chat and notify mentioned players. Default: true.")
+                .define("enableChatMentions", true);
+
+        MAX_MENTIONS_PER_MESSAGE = BUILDER
+                .comment("Maximum number of @player mentions processed in a single chat message. 0 = unlimited (default). Recommended for public servers: 3.")
+                .defineInRange("maxMentionsPerMessage", 0, 0, Integer.MAX_VALUE);
+
+        MENTION_COOLDOWN_SECONDS = BUILDER
+                .comment("Minimum seconds between mention notification pings per sender. 0 = unlimited (default). Recommended for public servers: 5.")
+                .defineInRange("mentionCooldownSeconds", 0, 0, Integer.MAX_VALUE);
+
         BUILDER.pop();
     }
 
@@ -75,6 +93,9 @@ public final class FlexUrLootServerConfig {
     private static volatile boolean cachedAllowFlexEffects = true;
     private static volatile boolean cachedAllowFlexShowcase = true;
     private static volatile int cachedShowcaseRadiusBlocks = 50;
+    private static volatile boolean cachedEnableChatMentions = true;
+    private static volatile int cachedMaxMentionsPerMessage = 0;
+    private static volatile int cachedMentionCooldownSeconds = 0;
 
     private FlexUrLootServerConfig() {
     }
@@ -91,6 +112,9 @@ public final class FlexUrLootServerConfig {
         cachedAllowFlexEffects = ALLOW_FLEX_EFFECTS.getAsBoolean();
         cachedAllowFlexShowcase = ALLOW_FLEX_SHOWCASE.getAsBoolean();
         cachedShowcaseRadiusBlocks = SHOWCASE_RADIUS_BLOCKS.getAsInt();
+        cachedEnableChatMentions = ENABLE_CHAT_MENTIONS.getAsBoolean();
+        cachedMaxMentionsPerMessage = MAX_MENTIONS_PER_MESSAGE.getAsInt();
+        cachedMentionCooldownSeconds = MENTION_COOLDOWN_SECONDS.getAsInt();
     }
 
     public static int getCooldownSeconds() {
@@ -125,6 +149,18 @@ public final class FlexUrLootServerConfig {
         return cachedShowcaseRadiusBlocks;
     }
 
+    public static boolean isChatMentionsEnabled() {
+        return cachedEnableChatMentions;
+    }
+
+    public static int getMaxMentionsPerMessage() {
+        return cachedMaxMentionsPerMessage;
+    }
+
+    public static int getMentionCooldownSeconds() {
+        return cachedMentionCooldownSeconds;
+    }
+
     public static void save() {
         if (SPEC.isLoaded()) {
             SPEC.save();
@@ -141,6 +177,9 @@ public final class FlexUrLootServerConfig {
         ALLOW_FLEX_EFFECTS.set(true);
         ALLOW_FLEX_SHOWCASE.set(true);
         SHOWCASE_RADIUS_BLOCKS.set(50);
+        ENABLE_CHAT_MENTIONS.set(true);
+        MAX_MENTIONS_PER_MESSAGE.set(0);
+        MENTION_COOLDOWN_SECONDS.set(0);
         save();
     }
 
@@ -153,6 +192,9 @@ public final class FlexUrLootServerConfig {
         ALLOW_FLEX_EFFECTS.set(true);
         ALLOW_FLEX_SHOWCASE.set(true);
         SHOWCASE_RADIUS_BLOCKS.set(50);
+        ENABLE_CHAT_MENTIONS.set(true);
+        MAX_MENTIONS_PER_MESSAGE.set(3);
+        MENTION_COOLDOWN_SECONDS.set(5);
         save();
     }
 }

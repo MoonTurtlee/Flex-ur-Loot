@@ -10,6 +10,8 @@
   "gui.flexurloot.more_pokemon": "+%s Pokémon más",
   "gui.flexurloot.autocomplete.held": "En mano (#)",
   "gui.flexurloot.autocomplete.inv": "Inventario",
+  "gui.flexurloot.autocomplete.online": "En línea",
+  "gui.flexurloot.autocomplete.you": "Tú",
   "gui.flexurloot.autocomplete.hint": "Tab: elegir | ↑↓: mover | Esc: cerrar",
 
   "gui.flexurloot.visual_config.title": "Flex ur Loot — Configuración Visual",
@@ -39,6 +41,7 @@
   "gui.flexurloot.visual_config.chat_icon_size": "Tamaño icono: %s",
   "gui.flexurloot.visual_config.show_effects": "Efectos flex",
   "gui.flexurloot.visual_config.fullscreen_aura": "Animación HUD",
+  "gui.flexurloot.visual_config.mention_sound": "Sonido mención",
   "gui.flexurloot.visual_config.highlight_slots": "Resaltar slots",
   "gui.flexurloot.visual_config.slot_style": "Estilo",
   "gui.flexurloot.visual_config.slot_style.border_and_fill": "Borde y relleno",
@@ -93,7 +96,7 @@
   "gui.flexurloot.guide.factor.containers.title": "Shulkers y Bundles",
   "gui.flexurloot.guide.factor.containers.desc": "Las cajas y sacos suman puntos extra por todos los tesoros guardados en su interior.",
   "gui.flexurloot.guide.factor.controls.title": "Cómo Mostrar y Pedir",
-  "gui.flexurloot.guide.factor.controls.desc": "ALT+Clic izq. (al instante/EMI/JEI), ALT+Clic der. (varios), # o #item en chat, /flex.",
+  "gui.flexurloot.guide.factor.controls.desc": "ALT+Clic izq. (al instante/EMI/JEI), ALT+Clic der. (varios), #item o @jugador en chat, /flex.",
 
   "message.flexurloot.empty_hand": "Debes tener un ítem en la mano para mostrarlo.",
   "message.flexurloot.cooldown": "Espera %s segundo(s) antes de volver a compartir.",
@@ -101,7 +104,7 @@
   "message.flexurloot.config.get": "Config de Flex ur Loot %s = %s",
   "message.flexurloot.config.set": "Actualizada config de Flex ur Loot %s = %s (guardada).",
   "message.flexurloot.config.preset_unlimited": "Aplicado preset sin límites de Flex ur Loot (todos los límites desactivados, radio=50).",
-  "message.flexurloot.config.preset_public": "Aplicado preset de servidor público de Flex ur Loot (cooldown=2s, maxItems=6, maxPlaceholders=3, radio=50).",
+  "message.flexurloot.config.preset_public": "Aplicado preset de servidor público de Flex ur Loot (cooldown=2s, maxItems=6, maxPlaceholders=3, maxMentions=3, mentionCooldown=5s, radio=50).",
   "message.flexurloot.config.not_loaded": "La configuración de servidor de Flex ur Loot aún no está cargada.",
 
   "flexurloot.configuration.title": "Configuración de Flex ur Loot",
@@ -120,6 +123,8 @@
   "flexurloot.configuration.chatShowDurabilityBar": "Barra de durabilidad en chat",
   "flexurloot.configuration.chatShowFlexEffects": "Mostrar efectos de flexeo en chat",
   "flexurloot.configuration.chatShowFullscreenShowcase": "Animación HUD / pantalla completa",
+  "flexurloot.configuration.chatMentionSound": "Sonido al ser mencionado",
+  "flexurloot.configuration.chatMentionActionbar": "Aviso en barra de acción al ser mencionado",
   "flexurloot.configuration.showSelectionTray": "Mostrar TrayBar",
   "flexurloot.configuration.trayPosition": "Posición de la TrayBar",
   "flexurloot.configuration.trayMarginY": "Margen Y de la TrayBar (px)",
@@ -143,7 +148,13 @@
   "flexurloot.configuration.allowFlexEffects": "Permitir efectos visuales de flexeo",
   "flexurloot.configuration.allowFlexShowcase": "Permitir animación aura pantalla completa",
   "flexurloot.configuration.showcaseRadiusBlocks": "Radio de animación aura (bloques)",
+  "flexurloot.configuration.enableChatMentions": "Activar menciones @jugador",
+  "flexurloot.configuration.maxMentionsPerMessage": "Máximo de menciones @jugador por mensaje (0 = sin límite)",
+  "flexurloot.configuration.mentionCooldownSeconds": "Espera entre alertas de mención (segundos, 0 = sin límite)",
   "flexurloot.configuration.debugLogging": "Logs de depuración",
+
+  "chat.flexurloot.mention.hover": "Haz clic para mencionar a %s",
+  "chat.flexurloot.mention.alert": "%s te mencionó en el chat",
 
   "chat.flexurloot.pokemon.hover": "Pokémon compartido",
   "chat.flexurloot.pokemon.expand": "Haz clic para desplegar la ficha del Pokémon",

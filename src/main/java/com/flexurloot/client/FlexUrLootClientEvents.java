@@ -84,7 +84,8 @@ public final class FlexUrLootClientEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onScreenMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
         if (event.getScreen() instanceof ChatScreen chatScreen) {
-            if (ChatItemAutocomplete.handleMouseClick(chatScreen, event.getMouseX(), event.getMouseY(), event.getButton())) {
+            if (ChatItemAutocomplete.handleMouseClick(chatScreen, event.getMouseX(), event.getMouseY(), event.getButton())
+                    || ChatMentionAutocomplete.handleMouseClick(chatScreen, event.getMouseX(), event.getMouseY(), event.getButton())) {
                 event.setCanceled(true);
                 return;
             }
@@ -122,7 +123,8 @@ public final class FlexUrLootClientEvents {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onScreenKeyPressed(ScreenEvent.KeyPressed.Pre event) {
         if (event.getScreen() instanceof ChatScreen chatScreen) {
-            if (ChatItemAutocomplete.handleKeyPressed(chatScreen, event.getKeyCode())) {
+            if (ChatItemAutocomplete.handleKeyPressed(chatScreen, event.getKeyCode())
+                    || ChatMentionAutocomplete.handleKeyPressed(chatScreen, event.getKeyCode())) {
                 event.setCanceled(true);
             }
             return;
@@ -195,6 +197,7 @@ public final class FlexUrLootClientEvents {
             FlexSelectionTray.renderTray(containerScreen, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
         } else if (screen instanceof ChatScreen chatScreen) {
             ChatItemAutocomplete.render(chatScreen, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+            ChatMentionAutocomplete.render(chatScreen, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
         } else if (isPokemonScreen(screen) && FlexSelectionTray.hasPokemonSelection(screen)) {
             var graphics = event.getGuiGraphics();
             graphics.pose().pushPose();
@@ -220,6 +223,7 @@ public final class FlexUrLootClientEvents {
             FlexSelectionTray.clear();
         } else if (event.getScreen() instanceof ChatScreen) {
             ChatItemAutocomplete.reset();
+            ChatMentionAutocomplete.reset();
         }
     }
 
@@ -233,6 +237,7 @@ public final class FlexUrLootClientEvents {
         FlexShowcaseOverlay.clear();
         ChatItemRenderer.clearCache();
         ChatItemAutocomplete.clearIndex();
+        ChatMentionAutocomplete.reset();
         PokemonChatCards.clear();
     }
 

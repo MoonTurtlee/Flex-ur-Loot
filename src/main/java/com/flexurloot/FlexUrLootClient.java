@@ -1,5 +1,6 @@
 package com.flexurloot;
 
+import com.flexurloot.client.ChatMentionClient;
 import com.flexurloot.client.FlexShowcaseOverlay;
 import com.flexurloot.client.FlexUrLootClientEvents;
 import com.flexurloot.client.FlexUrLootGuideScreen;
@@ -31,6 +32,7 @@ public class FlexUrLootClient {
         ModNetworking.setClientShowcaseHandler(FlexShowcaseOverlay::handlePayload);
         ModNetworking.setClientGuideHandler(FlexUrLootGuideScreen::openFromServer);
         ModNetworking.setClientPokemonHandler(PokemonChatCards::receive);
+        ModNetworking.setClientMentionHandler(ChatMentionClient::handleAlert);
 
         container.registerConfig(ModConfig.Type.CLIENT, FlexUrLootClientConfig.SPEC);
         container.registerExtensionPoint(

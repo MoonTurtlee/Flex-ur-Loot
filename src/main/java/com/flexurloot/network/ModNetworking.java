@@ -11,12 +11,14 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetworking {
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
     private static volatile Consumer<FlexShowcasePayload> clientShowcaseHandler = payload -> {
     };
     private static volatile Runnable clientGuideHandler = () -> {
     };
     private static volatile Consumer<FlexPokemonPayload> clientPokemonHandler = payload -> {
+    };
+    private static volatile Consumer<MentionAlertPayload> clientMentionHandler = payload -> {
     };
 
     private ModNetworking() {
@@ -36,6 +38,11 @@ public final class ModNetworking {
         clientPokemonHandler = handler;
     }
 
+    public static void setClientMentionHandler(Consumer<MentionAlertPayload> handler) {
+        clientMentionHandler = handler != null ? handler : payload -> {
+        };
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION).optional();
         registrar.playToServer(
@@ -52,6 +59,11 @@ public final class ModNetworking {
                 OpenGuidePayload.TYPE,
                 OpenGuidePayload.STREAM_CODEC,
                 ModNetworking::handleOpenGuide
+        );
+        registrar.playToClient(
+                MentionAlertPayload.TYPE,
+                MentionAlertPayload.STREAM_CODEC,
+                ModNetworking::handleMentionAlert
         );
         if (CobblemonCompat.isAvailable()) {
             registrar.playToServer(
@@ -90,5 +102,9 @@ public final class ModNetworking {
 
     private static void handleOpenGuide(OpenGuidePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> clientGuideHandler.run());
+    }
+
+    private static void handleMentionAlert(MentionAlertPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> clientMentionHandler.accept(payload));
     }
 }

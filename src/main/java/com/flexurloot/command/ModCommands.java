@@ -141,6 +141,30 @@ public final class ModCommands {
                     FlexUrLootServerConfig.save();
                 }
         );
+        registerBoolOption(
+                getNode, setNode, "enableChatMentions",
+                FlexUrLootServerConfig::isChatMentionsEnabled,
+                v -> {
+                    FlexUrLootServerConfig.ENABLE_CHAT_MENTIONS.set(v);
+                    FlexUrLootServerConfig.save();
+                }
+        );
+        registerIntOption(
+                getNode, setNode, "maxMentionsPerMessage", 0, Integer.MAX_VALUE,
+                FlexUrLootServerConfig::getMaxMentionsPerMessage,
+                v -> {
+                    FlexUrLootServerConfig.MAX_MENTIONS_PER_MESSAGE.set(v);
+                    FlexUrLootServerConfig.save();
+                }
+        );
+        registerIntOption(
+                getNode, setNode, "mentionCooldownSeconds", 0, Integer.MAX_VALUE,
+                FlexUrLootServerConfig::getMentionCooldownSeconds,
+                v -> {
+                    FlexUrLootServerConfig.MENTION_COOLDOWN_SECONDS.set(v);
+                    FlexUrLootServerConfig.save();
+                }
+        );
 
         LiteralArgumentBuilder<CommandSourceStack> presetNode = Commands.literal("preset")
                 .then(Commands.literal("unlimited").executes(ctx -> applyPreset(ctx, false)))
@@ -242,6 +266,10 @@ public final class ModCommands {
         sendConfigLine(source, "allowFlexShowcase", String.valueOf(FlexUrLootServerConfig.isFlexShowcaseAllowed()),
                 FlexUrLootServerConfig.isFlexShowcaseAllowed() ? ChatFormatting.GREEN : ChatFormatting.RED);
         sendConfigLine(source, "showcaseRadiusBlocks", String.valueOf(FlexUrLootServerConfig.getShowcaseRadiusBlocks()), ChatFormatting.AQUA);
+        sendConfigLine(source, "enableChatMentions", String.valueOf(FlexUrLootServerConfig.isChatMentionsEnabled()),
+                FlexUrLootServerConfig.isChatMentionsEnabled() ? ChatFormatting.GREEN : ChatFormatting.RED);
+        sendConfigLine(source, "maxMentionsPerMessage", String.valueOf(FlexUrLootServerConfig.getMaxMentionsPerMessage()), ChatFormatting.AQUA);
+        sendConfigLine(source, "mentionCooldownSeconds", String.valueOf(FlexUrLootServerConfig.getMentionCooldownSeconds()), ChatFormatting.AQUA);
         return 1;
     }
 
@@ -255,7 +283,7 @@ public final class ModCommands {
             FlexUrLootServerConfig.applyPublicPreset();
             source.sendSuccess(() -> Component.translatableWithFallback(
                     "message.flexurloot.config.preset_public",
-                    "Applied Flex ur Loot public server preset (cooldown=2s, maxItems=6, maxPlaceholders=3, radius=50)."
+                    "Applied Flex ur Loot public server preset (cooldown=2s, maxItems=6, maxPlaceholders=3, maxMentions=3, mentionCooldown=5s, radius=50)."
             ).withStyle(ChatFormatting.GREEN), true);
         } else {
             FlexUrLootServerConfig.applyUnlimitedPreset();

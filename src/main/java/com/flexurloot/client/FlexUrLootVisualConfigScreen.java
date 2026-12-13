@@ -228,13 +228,20 @@ public final class FlexUrLootVisualConfigScreen extends Screen {
                         (button, value) -> setAndRefresh(FlexUrLootClientConfig.CHAT_SHOW_FLEX_EFFECTS, value)
                 ));
 
-        // Row 3: HUD Showcase Toggle (effects are always automatic by item prestige)
+        // Row 3: HUD Showcase Toggle | Mention Sound Toggle
         int row3Y = startY + ROW_STEP * 2;
         addRenderableWidget(CycleButton.onOffBuilder(FlexUrLootClientConfig.isChatShowFullscreenShowcase())
                 .create(
                         leftColX, row3Y, colW, ROW_HEIGHT,
                         Component.translatable("gui.flexurloot.visual_config.fullscreen_aura"),
                         (button, value) -> setAndRefresh(FlexUrLootClientConfig.CHAT_SHOW_FULLSCREEN_SHOWCASE, value)
+                ));
+
+        addRenderableWidget(CycleButton.onOffBuilder(FlexUrLootClientConfig.isChatMentionSound())
+                .create(
+                        rightColX, row3Y, colW, ROW_HEIGHT,
+                        Component.translatable("gui.flexurloot.visual_config.mention_sound"),
+                        (button, value) -> setAndRefresh(FlexUrLootClientConfig.CHAT_MENTION_SOUND, value)
                 ));
     }
 

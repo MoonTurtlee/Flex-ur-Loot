@@ -13,6 +13,8 @@ public final class FlexUrLootClientConfig {
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_DURABILITY_BAR;
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_FLEX_EFFECTS;
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_FULLSCREEN_SHOWCASE;
+    public static final ModConfigSpec.BooleanValue CHAT_MENTION_SOUND;
+    public static final ModConfigSpec.BooleanValue CHAT_MENTION_ACTIONBAR;
 
     // --- TrayBar ---
     public static final ModConfigSpec.BooleanValue SHOW_SELECTION_TRAY;
@@ -50,6 +52,12 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_FULLSCREEN_SHOWCASE = BUILDER
                 .comment("Show HUD/full-screen animations for shared items, including chat replays. Off by default (client-only).")
                 .define("chatShowFullscreenShowcase", DEFAULT_FULLSCREEN_SHOWCASE);
+        CHAT_MENTION_SOUND = BUILDER
+                .comment("Play a ping sound when another player mentions you with @name in chat.")
+                .define("chatMentionSound", true);
+        CHAT_MENTION_ACTIONBAR = BUILDER
+                .comment("Show a subtle action bar notice when another player mentions you with @name in chat.")
+                .define("chatMentionActionbar", true);
         BUILDER.pop();
 
         BUILDER.comment("Visual settings for the floating multi-item TrayBar.").push("traybar");
@@ -112,6 +120,8 @@ public final class FlexUrLootClientConfig {
     private static volatile boolean cachedChatShowDurabilityBar = true;
     private static volatile boolean cachedChatShowFlexEffects = true;
     private static volatile boolean cachedChatShowFullscreenShowcase = DEFAULT_FULLSCREEN_SHOWCASE;
+    private static volatile boolean cachedChatMentionSound = true;
+    private static volatile boolean cachedChatMentionActionbar = true;
 
     private static volatile boolean cachedShowSelectionTray = true;
     private static volatile TrayPosition cachedTrayPosition = TrayPosition.BOTTOM;
@@ -142,6 +152,8 @@ public final class FlexUrLootClientConfig {
         cachedChatShowDurabilityBar = CHAT_SHOW_DURABILITY_BAR.getAsBoolean();
         cachedChatShowFlexEffects = CHAT_SHOW_FLEX_EFFECTS.getAsBoolean();
         cachedChatShowFullscreenShowcase = CHAT_SHOW_FULLSCREEN_SHOWCASE.getAsBoolean();
+        cachedChatMentionSound = CHAT_MENTION_SOUND.getAsBoolean();
+        cachedChatMentionActionbar = CHAT_MENTION_ACTIONBAR.getAsBoolean();
 
         cachedShowSelectionTray = SHOW_SELECTION_TRAY.getAsBoolean();
         cachedTrayPosition = TRAY_POSITION.get();
@@ -180,6 +192,14 @@ public final class FlexUrLootClientConfig {
 
     public static boolean isChatShowFullscreenShowcase() {
         return cachedChatShowFullscreenShowcase;
+    }
+
+    public static boolean isChatMentionSound() {
+        return cachedChatMentionSound;
+    }
+
+    public static boolean isChatMentionActionbar() {
+        return cachedChatMentionActionbar;
     }
 
     // --- TrayBar getters ---
@@ -291,6 +311,8 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_DURABILITY_BAR.set(true);
         CHAT_SHOW_FLEX_EFFECTS.set(true);
         CHAT_SHOW_FULLSCREEN_SHOWCASE.set(DEFAULT_FULLSCREEN_SHOWCASE);
+        CHAT_MENTION_SOUND.set(true);
+        CHAT_MENTION_ACTIONBAR.set(true);
 
         SHOW_SELECTION_TRAY.set(true);
         TRAY_POSITION.set(TrayPosition.BOTTOM);
