@@ -59,10 +59,6 @@ public enum FlexEffect {
         return this.isAnimated();
     }
 
-    public boolean hasFullScreenShowcase() {
-        return this == COSMIC;
-    }
-
     public FlexEffect next() {
         return VALUES[(ordinal() + 1) % VALUES.length];
     }

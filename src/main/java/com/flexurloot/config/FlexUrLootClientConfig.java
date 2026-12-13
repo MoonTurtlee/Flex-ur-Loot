@@ -4,7 +4,7 @@ import java.util.Locale;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class FlexUrLootClientConfig {
-    private static final boolean DEFAULT_FULLSCREEN_SHOWCASE = false;
+    private static final boolean DEFAULT_HUD_SHOWCASE = true;
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     // --- Chat ---
@@ -12,7 +12,7 @@ public final class FlexUrLootClientConfig {
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_STACK_COUNT;
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_DURABILITY_BAR;
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_FLEX_EFFECTS;
-    public static final ModConfigSpec.BooleanValue CHAT_SHOW_FULLSCREEN_SHOWCASE;
+    public static final ModConfigSpec.BooleanValue CHAT_SHOW_HUD_SHOWCASE;
     public static final ModConfigSpec.BooleanValue CHAT_MENTION_SOUND;
     public static final ModConfigSpec.BooleanValue CHAT_MENTION_ACTIONBAR;
 
@@ -49,9 +49,9 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_FLEX_EFFECTS = BUILDER
                 .comment("Render flashy animated visual effects around flexed items in chat (client-only visual preference).")
                 .define("chatShowFlexEffects", true);
-        CHAT_SHOW_FULLSCREEN_SHOWCASE = BUILDER
-                .comment("Show HUD/full-screen animations for shared items, including chat replays. Off by default (client-only).")
-                .define("chatShowFullscreenShowcase", DEFAULT_FULLSCREEN_SHOWCASE);
+        CHAT_SHOW_HUD_SHOWCASE = BUILDER
+                .comment("Show compact top-center HUD alert ribbons for shared prestigious items, including chat replays. Enabled by default (client-only).")
+                .define("chatShowHudShowcase", DEFAULT_HUD_SHOWCASE);
         CHAT_MENTION_SOUND = BUILDER
                 .comment("Play a ping sound when another player mentions you with @name in chat.")
                 .define("chatMentionSound", true);
@@ -119,7 +119,7 @@ public final class FlexUrLootClientConfig {
     private static volatile boolean cachedChatShowStackCount = true;
     private static volatile boolean cachedChatShowDurabilityBar = true;
     private static volatile boolean cachedChatShowFlexEffects = true;
-    private static volatile boolean cachedChatShowFullscreenShowcase = DEFAULT_FULLSCREEN_SHOWCASE;
+    private static volatile boolean cachedChatShowHudShowcase = DEFAULT_HUD_SHOWCASE;
     private static volatile boolean cachedChatMentionSound = true;
     private static volatile boolean cachedChatMentionActionbar = true;
 
@@ -151,7 +151,7 @@ public final class FlexUrLootClientConfig {
         cachedChatShowStackCount = CHAT_SHOW_STACK_COUNT.getAsBoolean();
         cachedChatShowDurabilityBar = CHAT_SHOW_DURABILITY_BAR.getAsBoolean();
         cachedChatShowFlexEffects = CHAT_SHOW_FLEX_EFFECTS.getAsBoolean();
-        cachedChatShowFullscreenShowcase = CHAT_SHOW_FULLSCREEN_SHOWCASE.getAsBoolean();
+        cachedChatShowHudShowcase = CHAT_SHOW_HUD_SHOWCASE.getAsBoolean();
         cachedChatMentionSound = CHAT_MENTION_SOUND.getAsBoolean();
         cachedChatMentionActionbar = CHAT_MENTION_ACTIONBAR.getAsBoolean();
 
@@ -190,8 +190,8 @@ public final class FlexUrLootClientConfig {
         return cachedChatShowFlexEffects;
     }
 
-    public static boolean isChatShowFullscreenShowcase() {
-        return cachedChatShowFullscreenShowcase;
+    public static boolean isChatShowHudShowcase() {
+        return cachedChatShowHudShowcase;
     }
 
     public static boolean isChatMentionSound() {
@@ -310,7 +310,7 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_STACK_COUNT.set(true);
         CHAT_SHOW_DURABILITY_BAR.set(true);
         CHAT_SHOW_FLEX_EFFECTS.set(true);
-        CHAT_SHOW_FULLSCREEN_SHOWCASE.set(DEFAULT_FULLSCREEN_SHOWCASE);
+        CHAT_SHOW_HUD_SHOWCASE.set(DEFAULT_HUD_SHOWCASE);
         CHAT_MENTION_SOUND.set(true);
         CHAT_MENTION_ACTIONBAR.set(true);
 

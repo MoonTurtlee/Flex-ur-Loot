@@ -167,8 +167,9 @@ public final class ModCommands {
         );
 
         LiteralArgumentBuilder<CommandSourceStack> presetNode = Commands.literal("preset")
-                .then(Commands.literal("unlimited").executes(ctx -> applyPreset(ctx, false)))
-                .then(Commands.literal("public").executes(ctx -> applyPreset(ctx, true)));
+                .then(Commands.literal("default").executes(ctx -> applyPreset(ctx, true)))
+                .then(Commands.literal("public").executes(ctx -> applyPreset(ctx, true)))
+                .then(Commands.literal("unlimited").executes(ctx -> applyPreset(ctx, false)));
 
         return Commands.literal("config")
                 .requires(source -> source.hasPermission(OP_PERMISSION_LEVEL))
@@ -177,7 +178,7 @@ public final class ModCommands {
                 .then(getNode)
                 .then(setNode)
                 .then(presetNode)
-                .then(Commands.literal("reset").executes(ctx -> applyPreset(ctx, false)));
+                .then(Commands.literal("reset").executes(ctx -> applyPreset(ctx, true)));
     }
 
     private static void registerIntOption(
@@ -280,16 +281,16 @@ public final class ModCommands {
         }
 
         if (publicPreset) {
-            FlexUrLootServerConfig.applyPublicPreset();
+            FlexUrLootServerConfig.applyDefaultPreset();
             source.sendSuccess(() -> Component.translatableWithFallback(
                     "message.flexurloot.config.preset_public",
-                    "Applied Flex ur Loot public server preset (cooldown=2s, maxItems=6, maxPlaceholders=3, maxMentions=3, mentionCooldown=5s, radius=50)."
+                    "Applied Flex ur Loot default server limits (cooldown=2s, maxItems=6, maxPlaceholders=3, maxMentions=3, mentionCooldown=5s, radius=50)."
             ).withStyle(ChatFormatting.GREEN), true);
         } else {
             FlexUrLootServerConfig.applyUnlimitedPreset();
             source.sendSuccess(() -> Component.translatableWithFallback(
                     "message.flexurloot.config.preset_unlimited",
-                    "Applied Flex ur Loot unlimited default preset (all limits disabled, radius=50)."
+                    "Applied Flex ur Loot unlimited preset (all limits disabled, radius=50)."
             ).withStyle(ChatFormatting.GREEN), true);
         }
         return 1;

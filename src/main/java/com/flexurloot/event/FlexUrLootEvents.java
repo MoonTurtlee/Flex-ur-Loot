@@ -227,7 +227,7 @@ public final class FlexUrLootEvents {
             ChatMentionService.notifyMentionedPlayers(player, mentionedTargets.values());
         }
 
-        // Only trigger HUD/full-screen showcase when flexing 1 owned item (never for catalog references)
+        // Only trigger top-center HUD alert when flexing 1 owned item (never for catalog references)
         if (ownedCount == 1 && referenceCount == 0) {
             FlexUrLootService.broadcastShowcaseIfEligible(player, lastOwnedStack, automaticEffect.resolveFor(lastOwnedStack));
         }
