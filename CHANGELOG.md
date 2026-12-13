@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-13
+
+### Added
+
+- **`@player` Chat Mentions & Visual Autocomplete:** Type `@` in chat to open a player autocomplete popup with online player faces, highlight `@Player` tags in chat (combinable with `#` item and Pokémon tokens), and notify mentioned players with a top-center HUD alert banner (showing the sender's face and a message preview) plus vanilla ping sound support for clients without the mod.
+- **Distinct Top-Center Reveal Animations per Tier:** Redesigned all five prestige tiers (`Emerald`, `Golden`, `Flame`, `Electric`, `Cosmic`) with unique top-center entrance animations — crystals and leaves, solar crowns and laurels, fire wings and magma, 90° circuit traces and plasma coils, and converging comets, constellations, and planetary orbits — paired with synchronized vanilla Minecraft sounds.
+- **Chat Heads Compatibility:** Soft-compatibility bridge so server-sent item and Pokémon shares (`ALT+Click`, TrayBar Send, `/flex`) display the sender's player head when Chat Heads is installed, alongside live glyph coordinate capture so inline chat icons always align accurately with Chat Heads (`BEFORE_NAME` and `BEFORE_LINE`) and other chat prefixes.
+
+### Changed
+
+- **Photosensitivity-Safe Top-Center HUD Alerts Enabled by Default:** Removed full-screen and center-screen showcase takeovers (screen dimming, edge vignettes, screen shake, and full-screen flashes). All showcase alerts now stay in the top-center HUD strip and are enabled by default (`chatShowHudShowcase = true`, `chatShowMentionBanner = true`).
+- **Balanced Default Server Limits:** Server defaults now enable sensible anti-spam limits out of the box (`cooldownSeconds = 2`, `maxItemsPerMessage = 6`, `maxPlaceholdersPerMessage = 3`, `maxMentionsPerMessage = 3`, `mentionCooldownSeconds = 5`, `showcaseRadiusBlocks = 50`), while `/flex config preset unlimited` (or setting `0`) remains available for private servers.
+
 ## [1.3.1] - 2026-12-10
 
 ### Changed
