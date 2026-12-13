@@ -23,6 +23,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -229,6 +230,16 @@ public final class FlexUrLootClientEvents {
 
     private static boolean isPokemonScreen(Screen screen) {
         return COBBLEMON_AVAILABLE && CobblemonShareScreens.supports(screen);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onClientChatReceived(ClientChatReceivedEvent event) {
+        if (event instanceof ClientChatReceivedEvent.Player || event instanceof ClientChatReceivedEvent.System) {
+            return;
+        }
+        if (event.isSystem() && event.getBoundChatType() != null) {
+            ChatHeadsCompat.tryAttachSenderHead(event.getMessage(), event.getBoundChatType());
+        }
     }
 
     @SubscribeEvent

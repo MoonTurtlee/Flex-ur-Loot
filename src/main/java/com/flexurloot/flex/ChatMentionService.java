@@ -62,24 +62,12 @@ public final class ChatMentionService {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-
-        UUID senderId = sender.getUUID();
-        boolean hasExternalTarget = false;
-        for (ServerPlayer target : targets) {
-            if (!target.getUUID().equals(senderId)) {
-                hasExternalTarget = true;
-                break;
-            }
-        }
-        if (!hasExternalTarget || !consumeMentionCooldown(sender)) {
+        if (!consumeMentionCooldown(sender)) {
             return;
         }
 
         Component senderDisplay = sender.getDisplayName();
         for (ServerPlayer target : targets) {
-            if (target.getUUID().equals(senderId)) {
-                continue;
-            }
             if (target.connection.hasChannel(MentionAlertPayload.TYPE)) {
                 PacketDistributor.sendToPlayer(target, new MentionAlertPayload(senderDisplay));
             } else {
