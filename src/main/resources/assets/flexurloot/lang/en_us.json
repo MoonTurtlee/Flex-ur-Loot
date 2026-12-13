@@ -42,6 +42,7 @@
   "gui.flexurloot.visual_config.show_effects": "Flex Effects",
   "gui.flexurloot.visual_config.hud_showcase": "HUD Alerts",
   "gui.flexurloot.visual_config.mention_sound": "Mention Ping",
+  "gui.flexurloot.visual_config.mention_banner": "Mention Banner",
   "gui.flexurloot.visual_config.highlight_slots": "Highlight Slots",
   "gui.flexurloot.visual_config.slot_style": "Style",
   "gui.flexurloot.visual_config.slot_style.border_and_fill": "Border & Fill",
@@ -124,7 +125,7 @@
   "flexurloot.configuration.chatShowFlexEffects": "Show Chat Flex Effects",
   "flexurloot.configuration.chatShowHudShowcase": "Top HUD Showcase Alerts",
   "flexurloot.configuration.chatMentionSound": "Mention Ping Sound",
-  "flexurloot.configuration.chatMentionActionbar": "Mention Action Bar Notice",
+  "flexurloot.configuration.chatShowMentionBanner": "Top HUD Mention Alert",
   "flexurloot.configuration.showSelectionTray": "Show TrayBar",
   "flexurloot.configuration.trayPosition": "TrayBar Position",
   "flexurloot.configuration.trayMarginY": "TrayBar Margin Y (px)",
@@ -154,7 +155,7 @@
   "flexurloot.configuration.debugLogging": "Debug Logging",
 
   "chat.flexurloot.mention.hover": "Click to mention %s",
-  "chat.flexurloot.mention.alert": "%s mentioned you in chat",
+  "chat.flexurloot.mention.alert": "%s mentioned you",
 
   "chat.flexurloot.pokemon.hover": "Shared Pokémon",
   "chat.flexurloot.pokemon.expand": "Click to expand the Pokémon card",

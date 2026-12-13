@@ -11,7 +11,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetworking {
-    private static final String PROTOCOL_VERSION = "8";
+    private static final String PROTOCOL_VERSION = "9";
     private static volatile Consumer<FlexShowcasePayload> clientShowcaseHandler = payload -> {
     };
     private static volatile Runnable clientGuideHandler = () -> {

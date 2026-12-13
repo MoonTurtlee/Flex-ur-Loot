@@ -1,11 +1,9 @@
 package com.flexurloot.client;
 
 import com.flexurloot.config.FlexUrLootClientConfig;
-import com.flexurloot.flex.ChatMentionService;
 import com.flexurloot.network.MentionAlertPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 public final class ChatMentionClient {
@@ -18,12 +16,11 @@ public final class ChatMentionClient {
             return;
         }
         if (FlexUrLootClientConfig.isChatMentionSound()) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.35F, 0.65F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.25F, 0.45F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.55F, 0.35F));
         }
-        if (FlexUrLootClientConfig.isChatMentionActionbar()) {
-            Component notice = Component.translatable("chat.flexurloot.mention.alert", payload.senderName())
-                    .withStyle(style -> style.withColor(ChatMentionService.MENTION_COLOR_RGB));
-            minecraft.gui.setOverlayMessage(notice, false);
+        if (FlexUrLootClientConfig.isChatShowMentionBanner()) {
+            MentionAlertOverlay.trigger(payload);
         }
     }
 }

@@ -42,6 +42,7 @@
   "gui.flexurloot.visual_config.show_effects": "Efectos flex",
   "gui.flexurloot.visual_config.hud_showcase": "Alertas HUD",
   "gui.flexurloot.visual_config.mention_sound": "Sonido mención",
+  "gui.flexurloot.visual_config.mention_banner": "Alerta mención",
   "gui.flexurloot.visual_config.highlight_slots": "Resaltar slots",
   "gui.flexurloot.visual_config.slot_style": "Estilo",
   "gui.flexurloot.visual_config.slot_style.border_and_fill": "Borde y relleno",
@@ -124,7 +125,7 @@
   "flexurloot.configuration.chatShowFlexEffects": "Mostrar efectos de flexeo en chat",
   "flexurloot.configuration.chatShowHudShowcase": "Alertas HUD superiores",
   "flexurloot.configuration.chatMentionSound": "Sonido al ser mencionado",
-  "flexurloot.configuration.chatMentionActionbar": "Aviso en barra de acción al ser mencionado",
+  "flexurloot.configuration.chatShowMentionBanner": "Alerta HUD superior al ser mencionado",
   "flexurloot.configuration.showSelectionTray": "Mostrar TrayBar",
   "flexurloot.configuration.trayPosition": "Posición de la TrayBar",
   "flexurloot.configuration.trayMarginY": "Margen Y de la TrayBar (px)",
@@ -154,7 +155,7 @@
   "flexurloot.configuration.debugLogging": "Logs de depuración",
 
   "chat.flexurloot.mention.hover": "Haz clic para mencionar a %s",
-  "chat.flexurloot.mention.alert": "%s te mencionó en el chat",
+  "chat.flexurloot.mention.alert": "%s te mencionó",
 
   "chat.flexurloot.pokemon.hover": "Pokémon compartido",
   "chat.flexurloot.pokemon.expand": "Haz clic para desplegar la ficha del Pokémon",

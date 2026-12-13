@@ -58,7 +58,7 @@ public final class ChatMentionService {
         );
     }
 
-    public static void notifyMentionedPlayers(ServerPlayer sender, Collection<ServerPlayer> targets) {
+    public static void notifyMentionedPlayers(ServerPlayer sender, Collection<ServerPlayer> targets, String messagePreview) {
         if (targets == null || targets.isEmpty()) {
             return;
         }
@@ -66,14 +66,31 @@ public final class ChatMentionService {
             return;
         }
 
+        UUID senderId = sender.getUUID();
         Component senderDisplay = sender.getDisplayName();
+        String sanitizedPreview = sanitizePreview(messagePreview);
         for (ServerPlayer target : targets) {
             if (target.connection.hasChannel(MentionAlertPayload.TYPE)) {
-                PacketDistributor.sendToPlayer(target, new MentionAlertPayload(senderDisplay));
+                PacketDistributor.sendToPlayer(target, new MentionAlertPayload(senderId, senderDisplay, sanitizedPreview));
             } else {
                 target.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.65F, 1.35F);
             }
         }
+    }
+
+    private static String sanitizePreview(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String cleaned = raw.replace(String.valueOf(FlexUrLootFormatter.ICON_CHAR), "")
+                .replace('\r', ' ')
+                .replace('\n', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (cleaned.length() > MentionAlertPayload.MAX_PREVIEW_LENGTH) {
+            return cleaned.substring(0, MentionAlertPayload.MAX_PREVIEW_LENGTH - 1) + "…";
+        }
+        return cleaned;
     }
 
     private static boolean consumeMentionCooldown(ServerPlayer sender) {

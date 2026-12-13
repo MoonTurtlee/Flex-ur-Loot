@@ -14,7 +14,7 @@ public final class FlexUrLootClientConfig {
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_FLEX_EFFECTS;
     public static final ModConfigSpec.BooleanValue CHAT_SHOW_HUD_SHOWCASE;
     public static final ModConfigSpec.BooleanValue CHAT_MENTION_SOUND;
-    public static final ModConfigSpec.BooleanValue CHAT_MENTION_ACTIONBAR;
+    public static final ModConfigSpec.BooleanValue CHAT_SHOW_MENTION_BANNER;
 
     // --- TrayBar ---
     public static final ModConfigSpec.BooleanValue SHOW_SELECTION_TRAY;
@@ -53,11 +53,11 @@ public final class FlexUrLootClientConfig {
                 .comment("Show compact top-center HUD alert ribbons for shared prestigious items, including chat replays. Enabled by default (client-only).")
                 .define("chatShowHudShowcase", DEFAULT_HUD_SHOWCASE);
         CHAT_MENTION_SOUND = BUILDER
-                .comment("Play a ping sound when another player mentions you with @name in chat.")
+                .comment("Play a ping sound when mentioned with @name in chat.")
                 .define("chatMentionSound", true);
-        CHAT_MENTION_ACTIONBAR = BUILDER
-                .comment("Show a subtle action bar notice when another player mentions you with @name in chat.")
-                .define("chatMentionActionbar", true);
+        CHAT_SHOW_MENTION_BANNER = BUILDER
+                .comment("Show a top-center HUD alert banner with the sender's face and message preview when mentioned with @name in chat.")
+                .define("chatShowMentionBanner", true);
         BUILDER.pop();
 
         BUILDER.comment("Visual settings for the floating multi-item TrayBar.").push("traybar");
@@ -121,7 +121,7 @@ public final class FlexUrLootClientConfig {
     private static volatile boolean cachedChatShowFlexEffects = true;
     private static volatile boolean cachedChatShowHudShowcase = DEFAULT_HUD_SHOWCASE;
     private static volatile boolean cachedChatMentionSound = true;
-    private static volatile boolean cachedChatMentionActionbar = true;
+    private static volatile boolean cachedChatShowMentionBanner = true;
 
     private static volatile boolean cachedShowSelectionTray = true;
     private static volatile TrayPosition cachedTrayPosition = TrayPosition.BOTTOM;
@@ -153,7 +153,7 @@ public final class FlexUrLootClientConfig {
         cachedChatShowFlexEffects = CHAT_SHOW_FLEX_EFFECTS.getAsBoolean();
         cachedChatShowHudShowcase = CHAT_SHOW_HUD_SHOWCASE.getAsBoolean();
         cachedChatMentionSound = CHAT_MENTION_SOUND.getAsBoolean();
-        cachedChatMentionActionbar = CHAT_MENTION_ACTIONBAR.getAsBoolean();
+        cachedChatShowMentionBanner = CHAT_SHOW_MENTION_BANNER.getAsBoolean();
 
         cachedShowSelectionTray = SHOW_SELECTION_TRAY.getAsBoolean();
         cachedTrayPosition = TRAY_POSITION.get();
@@ -198,8 +198,8 @@ public final class FlexUrLootClientConfig {
         return cachedChatMentionSound;
     }
 
-    public static boolean isChatMentionActionbar() {
-        return cachedChatMentionActionbar;
+    public static boolean isChatShowMentionBanner() {
+        return cachedChatShowMentionBanner;
     }
 
     // --- TrayBar getters ---
@@ -312,7 +312,7 @@ public final class FlexUrLootClientConfig {
         CHAT_SHOW_FLEX_EFFECTS.set(true);
         CHAT_SHOW_HUD_SHOWCASE.set(DEFAULT_HUD_SHOWCASE);
         CHAT_MENTION_SOUND.set(true);
-        CHAT_MENTION_ACTIONBAR.set(true);
+        CHAT_SHOW_MENTION_BANNER.set(true);
 
         SHOW_SELECTION_TRAY.set(true);
         TRAY_POSITION.set(TrayPosition.BOTTOM);

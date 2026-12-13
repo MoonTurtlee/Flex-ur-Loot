@@ -399,6 +399,105 @@ public final class SmoothVfxRenderer {
     }
 
     /**
+     * Draws a partial or full glowing polyline trace along waypoints {@code (xs[i], ys[i])} between
+     * normalized arc-length fractions {@code [startFrac, endFrac]}. Renders an outer colored glow
+     * spine, a crisp bright core spine, subtle glowing corner nodes at bends, and an optional
+     * leading spark at the head of the trace.
+     */
+    public static void addGlowingPolyline(
+            BufferBuilder b,
+            Matrix4f pose,
+            float[] xs,
+            float[] ys,
+            int count,
+            float startFrac,
+            float endFrac,
+            float z,
+            float halfWidth,
+            int outerRgb,
+            int coreRgb,
+            int alpha,
+            boolean drawCornerNodes,
+            boolean drawTipSpark
+    ) {
+        if (alpha <= 1 || count < 2 || halfWidth <= 0.0F) {
+            return;
+        }
+        float clampedStart = Mth.clamp(startFrac, 0.0F, 1.0F);
+        float clampedEnd = Mth.clamp(endFrac, 0.0F, 1.0F);
+        if (clampedEnd - clampedStart <= 0.001F) {
+            return;
+        }
+
+        float totalLen = 0.0F;
+        for (int i = 0; i < count - 1; i++) {
+            float dx = xs[i + 1] - xs[i];
+            float dy = ys[i + 1] - ys[i];
+            totalLen += Mth.sqrt(dx * dx + dy * dy);
+        }
+        if (totalLen < 0.05F) {
+            return;
+        }
+
+        float startDist = clampedStart * totalLen;
+        float endDist = clampedEnd * totalLen;
+        float walked = 0.0F;
+        float tipX = xs[0];
+        float tipY = ys[0];
+        boolean hasTip = false;
+
+        int outerAlpha = Mth.clamp((int) (alpha * 0.62F), 0, 255);
+        int coreAlpha = Mth.clamp(alpha, 0, 255);
+        float outerHalfW = halfWidth * 2.15F;
+        float coreHalfW = Math.max(0.65F, halfWidth * 0.72F);
+
+        for (int i = 0; i < count - 1; i++) {
+            float x0 = xs[i];
+            float y0 = ys[i];
+            float x1 = xs[i + 1];
+            float y1 = ys[i + 1];
+            float dx = x1 - x0;
+            float dy = y1 - y0;
+            float segLen = Mth.sqrt(dx * dx + dy * dy);
+            if (segLen < 0.05F) {
+                continue;
+            }
+
+            float segStart = walked;
+            float segEnd = walked + segLen;
+            walked = segEnd;
+
+            if (segEnd <= startDist || segStart >= endDist) {
+                continue;
+            }
+
+            float t0 = Math.max(0.0F, (startDist - segStart) / segLen);
+            float t1 = Math.min(1.0F, (endDist - segStart) / segLen);
+            float sx = Mth.lerp(t0, x0, x1);
+            float sy = Mth.lerp(t0, y0, y1);
+            float ex = Mth.lerp(t1, x0, x1);
+            float ey = Mth.lerp(t1, y0, y1);
+
+            addGlowingSegment(b, pose, sx, sy, ex, ey, z, outerHalfW, outerRgb, outerAlpha);
+            addGlowingSegment(b, pose, sx, sy, ex, ey, z, coreHalfW, coreRgb, coreAlpha);
+
+            if (drawCornerNodes && i > 0 && segStart >= startDist && segStart <= endDist) {
+                addRadialGlow(b, pose, x0, y0, z, halfWidth * 2.6F, halfWidth * 2.6F, outerRgb, outerAlpha, 10);
+                addSoftStar(b, pose, x0, y0, z, halfWidth * 2.4F, coreRgb, coreAlpha);
+            }
+
+            tipX = ex;
+            tipY = ey;
+            hasTip = true;
+        }
+
+        if (drawTipSpark && hasTip && clampedEnd < 0.995F) {
+            addRadialGlow(b, pose, tipX, tipY, z, halfWidth * 3.4F, halfWidth * 3.4F, outerRgb, coreAlpha, 12);
+            addSoftStar(b, pose, tipX, tipY, z, halfWidth * 3.6F, coreRgb, coreAlpha);
+        }
+    }
+
+    /**
      * Smooth 4-pointed star sparkle fading to 0 alpha at every tip.
      */
     public static void addSoftStar(

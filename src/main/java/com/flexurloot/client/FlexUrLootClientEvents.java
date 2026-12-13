@@ -188,6 +188,7 @@ public final class FlexUrLootClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen == null && minecraft.level != null) {
             FlexShowcaseOverlay.render(event.getGuiGraphics());
+            MentionAlertOverlay.render(event.getGuiGraphics());
         }
     }
 
@@ -211,10 +212,11 @@ public final class FlexUrLootClientEvents {
                 graphics.pose().popPose();
             }
         }
-        // Only render showcase overlay over in-world gameplay screens (never Pause/Game Menu, Options, or Title Screen)
+        // Only render top HUD alerts over in-world gameplay screens (never Pause/Game Menu, Options, or Title Screen)
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null && (screen instanceof AbstractContainerScreen<?> || screen instanceof ChatScreen)) {
             FlexShowcaseOverlay.render(event.getGuiGraphics());
+            MentionAlertOverlay.render(event.getGuiGraphics());
         }
     }
 
@@ -246,6 +248,7 @@ public final class FlexUrLootClientEvents {
     public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FlexSelectionTray.clear();
         FlexShowcaseOverlay.clear();
+        MentionAlertOverlay.clear();
         ChatItemRenderer.clearCache();
         ChatItemAutocomplete.clearIndex();
         ChatMentionAutocomplete.reset();

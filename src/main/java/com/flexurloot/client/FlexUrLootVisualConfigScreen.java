@@ -243,6 +243,15 @@ public final class FlexUrLootVisualConfigScreen extends Screen {
                         Component.translatable("gui.flexurloot.visual_config.mention_sound"),
                         (button, value) -> setAndRefresh(FlexUrLootClientConfig.CHAT_MENTION_SOUND, value)
                 ));
+
+        // Row 4: Top Mention Banner Toggle
+        int row4Y = startY + ROW_STEP * 3;
+        addRenderableWidget(CycleButton.onOffBuilder(FlexUrLootClientConfig.isChatShowMentionBanner())
+                .create(
+                        leftColX, row4Y, colW, ROW_HEIGHT,
+                        Component.translatable("gui.flexurloot.visual_config.mention_banner"),
+                        (button, value) -> setAndRefresh(FlexUrLootClientConfig.CHAT_SHOW_MENTION_BANNER, value)
+                ));
     }
 
     private void initTrayTab(int leftColX, int rightColX, int colW, int startY) {

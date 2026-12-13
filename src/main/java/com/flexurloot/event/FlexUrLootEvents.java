@@ -224,7 +224,7 @@ public final class FlexUrLootEvents {
         event.setMessage(formattedMessage);
 
         if (!mentionedTargets.isEmpty()) {
-            ChatMentionService.notifyMentionedPlayers(player, mentionedTargets.values());
+            ChatMentionService.notifyMentionedPlayers(player, mentionedTargets.values(), formattedMessage.getString());
         }
 
         // Only trigger top-center HUD alert when flexing 1 owned item (never for catalog references)
