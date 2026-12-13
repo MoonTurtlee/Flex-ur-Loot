@@ -18,23 +18,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
-/**
- * Renders photosensitivity-safe top-center HUD alert ribbons when prestigious items are shared
- * nearby (or replayed from chat). Higher prestige tiers build through progressively longer,
- * multi-stage 90-degree geometric entrances from the upper screen edges into distinct resting
- * architectural frames — delivering unmistakable aura without full-screen dimming, shake, or strobe.
- */
+/** Top-center item showcases. All animation is local to the ribbon and its wings. */
 public final class FlexShowcaseOverlay {
     private static final float BACKDROP_Z = 300.0F;
     private static final float ITEM_BASE_Z = 450.0F;
@@ -47,8 +40,6 @@ public final class FlexShowcaseOverlay {
     @Nullable
     private static ActiveShowcase active;
     private static float lastOccupiedBottomY;
-
-    // Reusable scratch coordinate arrays for render-thread polyline construction (zero per-frame alloc)
     private static final float[] TRACE_X = new float[8];
     private static final float[] TRACE_Y = new float[8];
 
@@ -75,6 +66,9 @@ public final class FlexShowcaseOverlay {
     }
 
     public static void clear() {
+        if (active != null) {
+            active.entrance.stop();
+        }
         active = null;
         lastOccupiedBottomY = 0.0F;
     }
@@ -130,11 +124,11 @@ public final class FlexShowcaseOverlay {
         int senderWidth = font.width(senderLine);
         int itemNameWidth = font.width(itemName);
 
+        clear();
         active = new ActiveShowcase(
-                copy, effect, spec, Util.getMillis(), durationMs,
+                copy, effect, spec, ShowcaseEntrance.start(effect, spec.pitchOffset()), Util.getMillis(), durationMs,
                 senderLine, itemName, senderWidth, itemNameWidth, nameScale
         );
-        playShowcaseSound(effect, spec);
         return true;
     }
 
@@ -147,21 +141,19 @@ public final class FlexShowcaseOverlay {
 
         long elapsedMs = Util.getMillis() - current.startMs;
         if (elapsedMs >= current.durationMs) {
-            active = null;
-            lastOccupiedBottomY = 0.0F;
+            clear();
             return;
         }
 
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
-            active = null;
-            lastOccupiedBottomY = 0.0F;
+            clear();
             return;
         }
         Font font = minecraft.font;
         int screenW = guiGraphics.guiWidth();
 
-        float progress = elapsedMs / (float) current.durationMs;
+        float phase = current.entrance.advance(elapsedMs / 1000.0F);
         float t = elapsedMs / 1000.0F;
         float durationSec = current.durationMs / 1000.0F;
 
@@ -172,7 +164,7 @@ public final class FlexShowcaseOverlay {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0.0F, 0.0F, overlayZOffset);
         try {
-            renderTopHudRibbon(guiGraphics, font, current, screenW, t, durationSec, progress);
+            renderTopHudRibbon(guiGraphics, font, current, screenW, t, durationSec, phase);
         } finally {
             guiGraphics.pose().popPose();
         }
@@ -187,7 +179,7 @@ public final class FlexShowcaseOverlay {
             int screenW,
             float t,
             float durationSec,
-            float progress
+            float phase
     ) {
         FlexEffect effect = current.effect;
         FlexShowcaseVariants.Spec spec = current.spec;
@@ -1055,39 +1047,6 @@ public final class FlexShowcaseOverlay {
         return 1.0F - itemExitT * itemExitT;
     }
 
-    private static void playShowcaseSound(FlexEffect effect, FlexShowcaseVariants.Spec spec) {
-        if (!FlexUrLootClientConfig.isPlaySoundFeedback()) {
-            return;
-        }
-        var soundManager = Minecraft.getInstance().getSoundManager();
-        float p = spec.pitchOffset();
-        switch (effect) {
-            case EMERALD -> {
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.25F + p, 0.35F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.45F + p, 0.42F));
-            }
-            case GOLDEN -> {
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.20F + p, 0.48F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_POWER_SELECT, 1.35F + p, 0.46F));
-            }
-            case FLAME -> {
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.BLAZE_SHOOT, 1.05F + p, 0.55F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.FIRECHARGE_USE, 0.90F + p, 0.45F));
-            }
-            case ELECTRIC -> {
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.TRIDENT_THUNDER.value(), 1.35F + p, 0.45F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.60F + p, 0.60F));
-            }
-            case COSMIC -> {
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.END_PORTAL_SPAWN, 1.15F + p, 0.40F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.BEACON_ACTIVATE, 1.20F + p, 0.65F));
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.35F + p, 0.85F));
-            }
-            default -> {
-            }
-        }
-    }
-
     private static float easeOutBack(float x) {
         float c1 = 1.70158F;
         float c3 = c1 + 1.0F;
@@ -1117,6 +1076,7 @@ public final class FlexShowcaseOverlay {
             ItemStack stack,
             FlexEffect effect,
             FlexShowcaseVariants.Spec spec,
+            ShowcaseEntrance entrance,
             long startMs,
             long durationMs,
             Component senderLine,

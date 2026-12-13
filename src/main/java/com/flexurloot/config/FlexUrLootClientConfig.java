@@ -107,7 +107,7 @@ public final class FlexUrLootClientConfig {
                 .comment("Fill tint opacity percentage (0 to 100) for highlighted inventory slots.")
                 .defineInRange("slotHighlightOpacity", 28, 0, 100);
         PLAY_SOUND_FEEDBACK = BUILDER
-                .comment("Play a subtle UI click sound when flexing or selecting items.")
+                .comment("Play item selection clicks and showcase entrance sounds.")
                 .define("playSoundFeedback", true);
         BUILDER.pop();
     }
