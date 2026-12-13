@@ -63,7 +63,6 @@ final class ShowcaseEntrance {
         return entrance;
     }
 
-
     private static SoundInstance accent(SoundEvent event, float pitch, float volume) {
         return SimpleSoundInstance.forUI(event, pitch, volume);
     }
