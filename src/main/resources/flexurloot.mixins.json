@@ -4,7 +4,8 @@
   "package": "com.flexurloot.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ChatComponentMixin"
+    "ChatComponentMixin",
+    "FontStringRenderOutputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

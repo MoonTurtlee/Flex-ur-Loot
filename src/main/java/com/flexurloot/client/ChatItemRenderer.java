@@ -24,6 +24,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 
 public final class ChatItemRenderer {
     public static final float NORMAL_ADVANCE = 10.0F;
@@ -32,18 +33,77 @@ public final class ChatItemRenderer {
     private static final int FULL_ALPHA_THRESHOLD = 252;
     private static final int MAX_LINE_CACHE_SIZE = 512;
 
-    private static final IconEntry[] EMPTY_ICONS = new IconEntry[0];
+    private static final ScannedLine EMPTY_SCANNED_LINE = new ScannedLine(new IconEntry[0], 0.0F);
 
-    // Render-thread weak cache keyed by immutable chat line FormattedCharSequence:
-    // plain chat lines hit EMPTY_ICONS in O(1) with zero character scanning or allocations.
-    private static final WeakHashMap<FormattedCharSequence, IconEntry[]> LINE_CACHE = new WeakHashMap<>(128);
+    // Fallback weak cache keyed by immutable chat line FormattedCharSequence (used only if a
+    // custom text renderer bypasses Font.StringRenderOutput).
+    private static final WeakHashMap<FormattedCharSequence, ScannedLine> LINE_CACHE = new WeakHashMap<>(128);
     private static final LineScanner SCANNER = new LineScanner();
+
+    // Render-thread capture state for live glyph coordinates from Font.StringRenderOutput.
+    // Captures exact positions even when Chat Heads (BEFORE_NAME / BEFORE_LINE) or other mods
+    // inject horizontal shifts or pose translations mid-line.
+    private static final List<PositionedIcon> CAPTURED_ICONS = new ArrayList<>(4);
+    private static boolean capturingLine;
+    private static boolean renderPassSeen;
+    private static float baseTx;
+    private static float baseTy;
+    private static float baseScaleX = 1.0F;
+    private static float baseScaleY = 1.0F;
 
     private ChatItemRenderer() {
     }
 
     public static void clearCache() {
         LINE_CACHE.clear();
+        CAPTURED_ICONS.clear();
+        capturingLine = false;
+        renderPassSeen = false;
+    }
+
+    public static void beginLineCapture(Matrix4f basePose) {
+        CAPTURED_ICONS.clear();
+        capturingLine = true;
+        renderPassSeen = false;
+        baseTx = basePose.m30();
+        baseTy = basePose.m31();
+        baseScaleX = basePose.m00();
+        baseScaleY = basePose.m11();
+    }
+
+    public static void endLineCapture() {
+        capturingLine = false;
+    }
+
+    public static boolean isCapturingLine() {
+        return capturingLine;
+    }
+
+    public static void markRenderPassActive() {
+        renderPassSeen = true;
+    }
+
+    public static void captureIconSlot(Style style, float glyphX, float glyphY, Matrix4f glyphPose) {
+        FlexEffect effect = FlexUrLootFormatter.getIconEffect(style);
+        if (effect == null) {
+            return;
+        }
+        HoverEvent hoverEvent = style.getHoverEvent();
+        if (hoverEvent == null) {
+            return;
+        }
+        HoverEvent.ItemStackInfo info = hoverEvent.getValue(HoverEvent.Action.SHOW_ITEM);
+        if (info == null) {
+            return;
+        }
+        ItemStack stack = info.getItemStack();
+        if (stack.isEmpty()) {
+            return;
+        }
+
+        float extraPoseX = Math.abs(baseScaleX) > 1.0E-5F ? (glyphPose.m30() - baseTx) / baseScaleX : 0.0F;
+        float extraPoseY = Math.abs(baseScaleY) > 1.0E-5F ? (glyphPose.m31() - baseTy) / baseScaleY : 0.0F;
+        CAPTURED_ICONS.add(new PositionedIcon(glyphX + extraPoseX, glyphY + extraPoseY, stack, effect, advanceFor(effect)));
     }
 
     public static float advanceFor(FlexEffect effect) {
@@ -56,18 +116,48 @@ public final class ChatItemRenderer {
             FormattedCharSequence text,
             int x,
             int y,
-            int color
+            int color,
+            int renderedEndX
     ) {
-        int alpha = (color >>> 24) & 0xFF;
-        if (alpha <= MIN_VISIBLE_ALPHA) {
-            return;
-        }
+        try {
+            int alpha = (color >>> 24) & 0xFF;
+            if (alpha <= MIN_VISIBLE_ALPHA) {
+                return;
+            }
 
-        IconEntry[] icons = getOrScanLineIcons(font, text);
-        if (icons.length == 0) {
-            return;
-        }
+            if (renderPassSeen) {
+                if (CAPTURED_ICONS.isEmpty()) {
+                    return;
+                }
+                renderPositionedIcons(guiGraphics, font, CAPTURED_ICONS, alpha);
+                return;
+            }
 
+            // Fallback for custom text renderers that bypass Font.StringRenderOutput.
+            ScannedLine scanned = getOrScanLineIcons(font, text);
+            if (scanned.icons.length == 0) {
+                return;
+            }
+
+            float deltaX = (renderedEndX - 1) - (x + scanned.totalWidth);
+            float extraX = deltaX >= 2.0F ? deltaX : 0.0F;
+            CAPTURED_ICONS.clear();
+            for (IconEntry entry : scanned.icons) {
+                CAPTURED_ICONS.add(new PositionedIcon(x + extraX + entry.xOffset, y, entry.stack, entry.effect, entry.advance));
+            }
+            renderPositionedIcons(guiGraphics, font, CAPTURED_ICONS, alpha);
+        } finally {
+            CAPTURED_ICONS.clear();
+            renderPassSeen = false;
+        }
+    }
+
+    private static void renderPositionedIcons(
+            GuiGraphics guiGraphics,
+            Font font,
+            List<PositionedIcon> icons,
+            int alpha
+    ) {
         int iconSize = FlexUrLootClientConfig.getChatIconSize();
         boolean showCount = FlexUrLootClientConfig.isChatShowStackCount();
         boolean showDurability = FlexUrLootClientConfig.isChatShowDurabilityBar();
@@ -75,7 +165,7 @@ public final class ChatItemRenderer {
 
         boolean hasAnimated = false;
         if (showEffects) {
-            for (IconEntry entry : icons) {
+            for (PositionedIcon entry : icons) {
                 if (entry.effect.isAnimated()) {
                     hasAnimated = true;
                     break;
@@ -94,12 +184,13 @@ public final class ChatItemRenderer {
             }
             try {
                 SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
-                    for (IconEntry entry : icons) {
+                    for (PositionedIcon entry : icons) {
                         if (entry.effect.isAnimated()) {
-                            float slotX = x + entry.xOffset;
+                            float slotX = entry.slotX;
+                            float slotY = entry.slotY;
                             float cx = slotX + entry.advance * 0.5F;
-                            float cy = y + 3.5F;
-                            float phase = ChatEffectRenderer.phaseOffset(slotX, y);
+                            float cy = slotY + 3.5F;
+                            float phase = ChatEffectRenderer.phaseOffset(slotX, slotY);
                             ChatEffectRenderer.emitBackdrop(b, pose, entry.effect, cx, cy, iconSize, t, phase);
                         }
                     }
@@ -112,12 +203,13 @@ public final class ChatItemRenderer {
         }
 
         // Pass 2: Render all item icons on this chat line (with true translucent fade when chat fades)
-        for (IconEntry entry : icons) {
+        for (PositionedIcon entry : icons) {
             FlexEffect effect = showEffects ? entry.effect : FlexEffect.NONE;
-            float slotX = x + entry.xOffset;
+            float slotX = entry.slotX;
+            float slotY = entry.slotY;
             float cx = slotX + entry.advance * 0.5F;
-            float cy = y + 3.5F;
-            float phase = effect.isAnimated() ? ChatEffectRenderer.phaseOffset(slotX, y) : 0.0F;
+            float cy = slotY + 3.5F;
+            float phase = effect.isAnimated() ? ChatEffectRenderer.phaseOffset(slotX, slotY) : 0.0F;
 
             float scaleMult = effect.isAnimated() ? ChatEffectRenderer.computeScaleMultiplier(effect, t, phase) : 1.0F;
             float animOffsetX = effect.isAnimated() ? ChatEffectRenderer.computeOffsetX(effect, t, phase) : 0.0F;
@@ -148,12 +240,13 @@ public final class ChatItemRenderer {
             }
             try {
                 SmoothVfxRenderer.drawPass(guiGraphics, true, (b, pose) -> {
-                    for (IconEntry entry : icons) {
+                    for (PositionedIcon entry : icons) {
                         if (entry.effect.isAnimated()) {
-                            float slotX = x + entry.xOffset;
+                            float slotX = entry.slotX;
+                            float slotY = entry.slotY;
                             float cx = slotX + entry.advance * 0.5F;
-                            float cy = y + 3.5F;
-                            float phase = ChatEffectRenderer.phaseOffset(slotX, y);
+                            float cy = slotY + 3.5F;
+                            float phase = ChatEffectRenderer.phaseOffset(slotX, slotY);
                             ChatEffectRenderer.emitOverlay(b, pose, entry.effect, cx, cy, iconSize, t, phase);
                         }
                     }
@@ -235,8 +328,8 @@ public final class ChatItemRenderer {
         }
     }
 
-    private static IconEntry[] getOrScanLineIcons(Font font, FormattedCharSequence text) {
-        IconEntry[] cached = LINE_CACHE.get(text);
+    private static ScannedLine getOrScanLineIcons(Font font, FormattedCharSequence text) {
+        ScannedLine cached = LINE_CACHE.get(text);
         if (cached != null) {
             return cached;
         }
@@ -245,7 +338,7 @@ public final class ChatItemRenderer {
             LINE_CACHE.clear();
         }
 
-        IconEntry[] scanned = SCANNER.scan(font, text);
+        ScannedLine scanned = SCANNER.scan(font, text);
         LINE_CACHE.put(text, scanned);
         return scanned;
     }
@@ -259,13 +352,13 @@ public final class ChatItemRenderer {
         private boolean quickFound;
         private boolean quickMode;
 
-        IconEntry[] scan(Font font, FormattedCharSequence text) {
+        ScannedLine scan(Font font, FormattedCharSequence text) {
             // Fast 1st pass: check for \uE000 without allocating anything
             this.quickMode = true;
             this.quickFound = false;
             text.accept(this);
             if (!this.quickFound) {
-                return EMPTY_ICONS;
+                return EMPTY_SCANNED_LINE;
             }
 
             // Full measurement pass (runs ONCE per flexed chat line, then cached forever)
@@ -277,7 +370,11 @@ public final class ChatItemRenderer {
             this.runBuffer.setLength(0);
             try {
                 text.accept(this);
-                return this.out.isEmpty() ? EMPTY_ICONS : this.out.toArray(new IconEntry[0]);
+                if (this.runStyle != null && !this.runBuffer.isEmpty()) {
+                    this.cursorX += this.font.getSplitter().stringWidth(FormattedCharSequence.forward(this.runBuffer.toString(), this.runStyle));
+                    this.runBuffer.setLength(0);
+                }
+                return this.out.isEmpty() ? EMPTY_SCANNED_LINE : new ScannedLine(this.out.toArray(new IconEntry[0]), this.cursorX);
             } finally {
                 this.out.clear();
                 this.runBuffer.setLength(0);
@@ -507,5 +604,11 @@ public final class ChatItemRenderer {
     }
 
     private record IconEntry(float xOffset, ItemStack stack, FlexEffect effect, float advance) {
+    }
+
+    private record ScannedLine(IconEntry[] icons, float totalWidth) {
+    }
+
+    private record PositionedIcon(float slotX, float slotY, ItemStack stack, FlexEffect effect, float advance) {
     }
 }

@@ -151,8 +151,14 @@ public abstract class ChatComponentMixin implements PokemonChatCards.ChatAccess 
             flexurloot$includeCardRow(card, y, color >>> 24);
             return x;
         }
-        int result = original.call(guiGraphics, font, text, x, y, color);
-        ChatItemRenderer.renderLineIcons(guiGraphics, font, text, x, y, color);
+        ChatItemRenderer.beginLineCapture(guiGraphics.pose().last().pose());
+        int result;
+        try {
+            result = original.call(guiGraphics, font, text, x, y, color);
+        } finally {
+            ChatItemRenderer.endLineCapture();
+        }
+        ChatItemRenderer.renderLineIcons(guiGraphics, font, text, x, y, color, result);
         return result;
     }
 
