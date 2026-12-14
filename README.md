@@ -13,6 +13,7 @@ A lightweight **Minecraft 1.21.1 (NeoForge `21.1.0+`)** mod that lets players sh
   - Messages with **1 item** show `<icon> <Name>`; messages with **2 or more items** display **icons only** for a clean, compact chat layout.
   - Inline icons, stack counts, durability bars, and chat effects fade smoothly in lockstep with Minecraft's chat fade-out.
   - Preserves all Minecraft 1.21.1 item components (enchantments, armor trims, custom names, lore, shulker/bundle contents, and modded item data) without moving or consuming items.
+  - Hover over shared Shulker Boxes, Bundles, Sophisticated Backpacks, Sophisticated Storage containers, or other modded storage items in chat to inspect their slot grid directly inside the native item tooltip.
 - **Unified `#` Chat Autocomplete & Commands**
   - Type **`#`** in chat (including after punctuation like `!#`, `¿#`, or `(#`) to open a visual autocomplete popup searching both **your inventory** (`#` held item, `#inv:<slot>` with real enchants & prestige) and the **full item catalog** (`#diamond`, `#create:precision_mechanism` as clean references without prestige effects).
   - Type **`@`** in chat to open a player mention autocomplete popup with online player faces, highlight `@Player` mentions in chat (combinable with `#` item/Pokémon tokens), and alert mentioned players with a top-center HUD banner and ping sound.
@@ -63,7 +64,7 @@ Operators (permission level 2) or the server console can view and edit server se
 
 - `/flex config list` — list all server settings.
 - `/flex config get <option>` — inspect a single option.
-- `/flex config set <option> <value>` — update and save immediately (`cooldownSeconds`, `allowMultiItemFlex`, `maxItemsPerMessage`, `enableChatPlaceholder`, `maxPlaceholdersPerMessage`, `allowFlexEffects`, `allowFlexShowcase`, `showcaseRadiusBlocks`, `enableChatMentions`, `maxMentionsPerMessage`, `mentionCooldownSeconds`).
+- `/flex config set <option> <value>` — update and save immediately (`cooldownSeconds`, `allowMultiItemFlex`, `maxItemsPerMessage`, `enableChatPlaceholder`, `maxPlaceholdersPerMessage`, `allowFlexEffects`, `allowFlexShowcase`, `allowStoragePreview`, `showcaseRadiusBlocks`, `enableChatMentions`, `maxMentionsPerMessage`, `mentionCooldownSeconds`).
 - `/flex config preset <default|public|unlimited>` (or `/flex config reset`) — apply balanced default server limits (`cooldown=2s`, `maxItems=6`, `maxPlaceholders=3`, `maxMentions=3`, `mentionCooldown=5s`, `radius=50`) or unlimited limits.
 - `/flex <effect> [1-10]` or `/flexurloot <effect> [1-10]` — trigger a specific effect and optional variation (`1–10`) on the held item (OP only).
 

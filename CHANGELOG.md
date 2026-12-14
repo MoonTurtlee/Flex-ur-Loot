@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-13
+
+### Added
+
+- **Inline Storage Hover Inspection:** Hover over any shared storage item or its name in chat (Shulker Boxes, Bundles, Sophisticated Backpacks, Sophisticated Storage packed containers, Create Toolboxes/Packages, or any NeoForge `IItemHandler` container) to view its visual slot grid directly inside the native Minecraft tooltip, including compact counts for overstacked stacks (`> 99`). Controlled by server config `allowStoragePreview` (default `true`).
+
+### Fixed
+
+- **Prevent Chat Packet Disconnect on Overstacked/Modded Containers:** Sanitize item stacks (and nested container/bundle stacks) before embedding them in chat hover packets by clamping Codec counts to `[1, 99]` and pruning unencodable/non-persistent modded `DataComponentType`s, plus pre-flight validation before chat broadcast so sharing backpacks or containers with stacks `> 99` can never trigger `EncoderException: Failed to encode packet 'clientbound/minecraft:disguised_chat'`.
+
 ## [1.4.0] - 2026-12-13
 
 ### Added
