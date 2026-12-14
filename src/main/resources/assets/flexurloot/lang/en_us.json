@@ -99,6 +99,11 @@
   "gui.flexurloot.guide.factor.controls.title": "How to Share & Ask",
   "gui.flexurloot.guide.factor.controls.desc": "ALT+Left Click (instant/EMI/JEI), ALT+Right Click (multi), #item or @player in chat, /flex.",
 
+  "gui.flexurloot.storage.subtitle": "Shared by %1$s · %2$s/%3$s slots",
+  "gui.flexurloot.storage.footer": "Read-only preview · Press Esc to close",
+  "gui.flexurloot.storage.footer_scroll": "Read-only preview · Scroll to view more · Esc to close",
+  "gui.flexurloot.storage.exact_count": "Stack count: %s",
+
   "message.flexurloot.empty_hand": "You must be holding an item to flex it.",
   "message.flexurloot.cooldown": "Please wait %s second(s) before sharing again.",
   "message.flexurloot.config.list_header": "Flex ur Loot Server Config:",
@@ -148,6 +153,7 @@
   "flexurloot.configuration.maxPlaceholdersPerMessage": "Max # Tags Per Message (0 = unlimited)",
   "flexurloot.configuration.allowFlexEffects": "Allow Chat Flex Effects",
   "flexurloot.configuration.allowFlexShowcase": "Allow Top HUD Showcase Alerts",
+  "flexurloot.configuration.allowStoragePreview": "Allow Shared Storage Inspection",
   "flexurloot.configuration.showcaseRadiusBlocks": "HUD Alert Radius (blocks)",
   "flexurloot.configuration.enableChatMentions": "Enable @player Mentions",
   "flexurloot.configuration.maxMentionsPerMessage": "Max @player Mentions Per Message (0 = unlimited)",
@@ -156,6 +162,10 @@
 
   "chat.flexurloot.mention.hover": "Click to mention %s",
   "chat.flexurloot.mention.alert": "%s mentioned you",
+
+  "chat.flexurloot.storage.badge": "[View · %s]",
+  "chat.flexurloot.storage.hover": "Click to inspect contents (%s stacks)",
+  "chat.flexurloot.storage.expired": "This shared container snapshot is no longer available.",
 
   "chat.flexurloot.pokemon.hover": "Shared Pokémon",
   "chat.flexurloot.pokemon.expand": "Click to expand the Pokémon card",

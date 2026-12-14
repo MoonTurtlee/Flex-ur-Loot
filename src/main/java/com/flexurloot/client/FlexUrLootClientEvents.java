@@ -92,6 +92,7 @@ public final class FlexUrLootClientEvents {
             }
             if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !Screen.hasShiftDown()) {
                 if (PokemonChatCards.handleClick(event.getMouseX(), event.getMouseY())
+                        || ChatStoragePreviews.handleClick(event.getMouseX(), event.getMouseY())
                         || handleChatItemClick(event.getMouseX(), event.getMouseY())) {
                     event.setCanceled(true);
                     return;
@@ -252,6 +253,7 @@ public final class FlexUrLootClientEvents {
         ChatItemRenderer.clearCache();
         ChatItemAutocomplete.clearIndex();
         ChatMentionAutocomplete.reset();
+        ChatStoragePreviews.clear();
         PokemonChatCards.clear();
     }
 

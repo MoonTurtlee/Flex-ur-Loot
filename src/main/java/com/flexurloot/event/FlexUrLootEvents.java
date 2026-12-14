@@ -7,9 +7,11 @@ import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.flex.ChatMentionService;
 import com.flexurloot.flex.FlexEffect;
 import com.flexurloot.flex.FlexPokemonSharing;
+import com.flexurloot.flex.FlexStorageSharing;
 import com.flexurloot.flex.FlexUrLootFormatter;
 import com.flexurloot.flex.FlexUrLootService;
 import com.flexurloot.network.FlexPokemonPayload;
+import com.flexurloot.network.FlexStoragePayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,6 +33,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class FlexUrLootEvents {
@@ -209,6 +212,10 @@ public final class FlexUrLootEvents {
                 formattedMessage.append(includeName
                         ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName, player.registryAccess())
                         : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName, player.registryAccess()));
+                FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, token.stack);
+                if (storage != null) {
+                    formattedMessage.append(storage.chatBadge());
+                }
             } else {
                 formattedMessage.append(includeName
                         ? FlexUrLootFormatter.formatItemReferenceWithName(token.stack, player.registryAccess())
@@ -274,6 +281,11 @@ public final class FlexUrLootEvents {
         UUID playerId = event.getEntity().getUUID();
         FlexUrLootService.clearCooldown(playerId);
         ChatMentionService.clearCooldown(playerId);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        FlexStorageSharing.clear();
     }
 
     private record ResolvedToken(

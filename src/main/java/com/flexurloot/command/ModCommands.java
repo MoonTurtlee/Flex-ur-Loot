@@ -165,6 +165,14 @@ public final class ModCommands {
                     FlexUrLootServerConfig.save();
                 }
         );
+        registerBoolOption(
+                getNode, setNode, "allowStoragePreview",
+                FlexUrLootServerConfig::isStoragePreviewAllowed,
+                v -> {
+                    FlexUrLootServerConfig.ALLOW_STORAGE_PREVIEW.set(v);
+                    FlexUrLootServerConfig.save();
+                }
+        );
 
         LiteralArgumentBuilder<CommandSourceStack> presetNode = Commands.literal("preset")
                 .then(Commands.literal("default").executes(ctx -> applyPreset(ctx, true)))
@@ -271,6 +279,8 @@ public final class ModCommands {
                 FlexUrLootServerConfig.isChatMentionsEnabled() ? ChatFormatting.GREEN : ChatFormatting.RED);
         sendConfigLine(source, "maxMentionsPerMessage", String.valueOf(FlexUrLootServerConfig.getMaxMentionsPerMessage()), ChatFormatting.AQUA);
         sendConfigLine(source, "mentionCooldownSeconds", String.valueOf(FlexUrLootServerConfig.getMentionCooldownSeconds()), ChatFormatting.AQUA);
+        sendConfigLine(source, "allowStoragePreview", String.valueOf(FlexUrLootServerConfig.isStoragePreviewAllowed()),
+                FlexUrLootServerConfig.isStoragePreviewAllowed() ? ChatFormatting.GREEN : ChatFormatting.RED);
         return 1;
     }
 

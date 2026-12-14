@@ -5,6 +5,7 @@ import com.flexurloot.config.FlexUrLootConfig;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.network.FlexItemsPayload;
 import com.flexurloot.network.FlexShowcasePayload;
+import com.flexurloot.network.FlexStoragePayload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -89,9 +91,8 @@ public final class FlexUrLootService {
                 ? (requestedEffect == null ? FlexEffect.NONE : requestedEffect)
                 : FlexEffect.NONE;
 
-        Component iconsComponent = FlexUrLootFormatter.formatItemStacks(
-                stacks, effectiveEffect, player.getDisplayName().getString(), player.registryAccess()
-        );
+        String senderName = player.getDisplayName().getString();
+        Component iconsComponent = buildFlexMessage(player, stacks, effectiveEffect, senderName);
         String plainSummary = stacks.stream()
                 .map(stack -> stack.getHoverName().getString())
                 .collect(Collectors.joining(", "));
@@ -120,6 +121,42 @@ public final class FlexUrLootService {
             );
         }
         return true;
+    }
+
+    private static Component buildFlexMessage(
+            ServerPlayer player,
+            List<ItemStack> stacks,
+            FlexEffect effectiveEffect,
+            String senderName
+    ) {
+        if (stacks.size() == 1) {
+            ItemStack single = stacks.getFirst();
+            if (single.isEmpty()) {
+                return Component.empty();
+            }
+            MutableComponent msg = FlexUrLootFormatter.formatItemStackWithName(
+                    single, effectiveEffect, senderName, player.registryAccess()
+            );
+            FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, single);
+            if (storage != null) {
+                msg.append(storage.chatBadge());
+            }
+            return msg;
+        }
+
+        MutableComponent combined = Component.empty();
+        for (ItemStack stack : stacks) {
+            if (!stack.isEmpty()) {
+                combined.append(FlexUrLootFormatter.formatItemStack(
+                        stack, effectiveEffect, senderName, player.registryAccess()
+                ));
+                FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, stack);
+                if (storage != null) {
+                    combined.append(storage.chatBadge());
+                }
+            }
+        }
+        return combined;
     }
 
     public static void broadcastShowcaseIfEligible(ServerPlayer sender, ItemStack stack, FlexEffect resolvedEffect) {

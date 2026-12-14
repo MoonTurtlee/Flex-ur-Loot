@@ -99,6 +99,11 @@
   "gui.flexurloot.guide.factor.controls.title": "Cómo Mostrar y Pedir",
   "gui.flexurloot.guide.factor.controls.desc": "ALT+Clic izq. (al instante/EMI/JEI), ALT+Clic der. (varios), #item o @jugador en chat, /flex.",
 
+  "gui.flexurloot.storage.subtitle": "De %1$s · %2$s/%3$s slots",
+  "gui.flexurloot.storage.footer": "Vista de solo lectura · Pulsa Esc para cerrar",
+  "gui.flexurloot.storage.footer_scroll": "Vista de solo lectura · Rueda para bajar · Esc para cerrar",
+  "gui.flexurloot.storage.exact_count": "Cantidad en stack: %s",
+
   "message.flexurloot.empty_hand": "Debes tener un ítem en la mano para mostrarlo.",
   "message.flexurloot.cooldown": "Espera %s segundo(s) antes de volver a compartir.",
   "message.flexurloot.config.list_header": "Configuración de servidor de Flex ur Loot:",
@@ -148,6 +153,7 @@
   "flexurloot.configuration.maxPlaceholdersPerMessage": "Máximo de etiquetas # por mensaje (0 = sin límite)",
   "flexurloot.configuration.allowFlexEffects": "Permitir efectos visuales de flexeo",
   "flexurloot.configuration.allowFlexShowcase": "Permitir alertas HUD superiores",
+  "flexurloot.configuration.allowStoragePreview": "Permitir inspeccionar almacenamientos compartidos",
   "flexurloot.configuration.showcaseRadiusBlocks": "Radio de alertas HUD (bloques)",
   "flexurloot.configuration.enableChatMentions": "Activar menciones @jugador",
   "flexurloot.configuration.maxMentionsPerMessage": "Máximo de menciones @jugador por mensaje (0 = sin límite)",
@@ -156,6 +162,10 @@
 
   "chat.flexurloot.mention.hover": "Haz clic para mencionar a %s",
   "chat.flexurloot.mention.alert": "%s te mencionó",
+
+  "chat.flexurloot.storage.badge": "[Ver · %s]",
+  "chat.flexurloot.storage.hover": "Haz clic para ver el contenido (%s stacks)",
+  "chat.flexurloot.storage.expired": "La vista previa de este almacenamiento ya no está disponible.",
 
   "chat.flexurloot.pokemon.hover": "Pokémon compartido",
   "chat.flexurloot.pokemon.expand": "Haz clic para desplegar la ficha del Pokémon",

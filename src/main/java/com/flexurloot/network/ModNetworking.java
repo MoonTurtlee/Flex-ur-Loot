@@ -3,6 +3,7 @@ package com.flexurloot.network;
 import com.flexurloot.compat.CobblemonCompat;
 import com.flexurloot.flex.FlexEffect;
 import com.flexurloot.flex.FlexPokemonSharing;
+import com.flexurloot.flex.FlexStorageSharing;
 import com.flexurloot.flex.FlexUrLootService;
 import java.util.function.Consumer;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,7 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class ModNetworking {
-    private static final String PROTOCOL_VERSION = "9";
+    private static final String PROTOCOL_VERSION = "10";
     private static volatile Consumer<FlexShowcasePayload> clientShowcaseHandler = payload -> {
     };
     private static volatile Runnable clientGuideHandler = () -> {
@@ -19,6 +20,8 @@ public final class ModNetworking {
     private static volatile Consumer<FlexPokemonPayload> clientPokemonHandler = payload -> {
     };
     private static volatile Consumer<MentionAlertPayload> clientMentionHandler = payload -> {
+    };
+    private static volatile Consumer<FlexStoragePayload> clientStorageHandler = payload -> {
     };
 
     private ModNetworking() {
@@ -43,6 +46,11 @@ public final class ModNetworking {
         };
     }
 
+    public static void setClientStorageHandler(Consumer<FlexStoragePayload> handler) {
+        clientStorageHandler = handler != null ? handler : payload -> {
+        };
+    }
+
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION).optional();
         registrar.playToServer(
@@ -64,6 +72,16 @@ public final class ModNetworking {
                 MentionAlertPayload.TYPE,
                 MentionAlertPayload.STREAM_CODEC,
                 ModNetworking::handleMentionAlert
+        );
+        registrar.playToServer(
+                RequestStoragePayload.TYPE,
+                RequestStoragePayload.STREAM_CODEC,
+                ModNetworking::handleRequestStorage
+        );
+        registrar.playToClient(
+                FlexStoragePayload.TYPE,
+                FlexStoragePayload.STREAM_CODEC,
+                ModNetworking::handleFlexStorage
         );
         if (CobblemonCompat.isAvailable()) {
             registrar.playToServer(
@@ -106,5 +124,17 @@ public final class ModNetworking {
 
     private static void handleMentionAlert(MentionAlertPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> clientMentionHandler.accept(payload));
+    }
+
+    private static void handleRequestStorage(RequestStoragePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                FlexStorageSharing.handleRequest(serverPlayer, payload.id());
+            }
+        });
+    }
+
+    private static void handleFlexStorage(FlexStoragePayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> clientStorageHandler.accept(payload));
     }
 }

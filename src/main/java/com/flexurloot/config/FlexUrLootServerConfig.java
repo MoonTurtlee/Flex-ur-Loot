@@ -14,6 +14,7 @@ public final class FlexUrLootServerConfig {
     public static final boolean DEFAULT_ENABLE_CHAT_MENTIONS = true;
     public static final int DEFAULT_MAX_MENTIONS_PER_MESSAGE = 3;
     public static final int DEFAULT_MENTION_COOLDOWN_SECONDS = 5;
+    public static final boolean DEFAULT_ALLOW_STORAGE_PREVIEW = true;
 
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
@@ -28,6 +29,7 @@ public final class FlexUrLootServerConfig {
     public static final ModConfigSpec.BooleanValue ENABLE_CHAT_MENTIONS;
     public static final ModConfigSpec.IntValue MAX_MENTIONS_PER_MESSAGE;
     public static final ModConfigSpec.IntValue MENTION_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.BooleanValue ALLOW_STORAGE_PREVIEW;
 
     static {
         BUILDER.comment(
@@ -45,7 +47,8 @@ public final class FlexUrLootServerConfig {
                 "  showcaseRadiusBlocks = 50",
                 "  enableChatMentions = true",
                 "  maxMentionsPerMessage = 3",
-                "  mentionCooldownSeconds = 5"
+                "  mentionCooldownSeconds = 5",
+                "  allowStoragePreview = true"
         ).push("limits");
 
         COOLDOWN_SECONDS = BUILDER
@@ -92,6 +95,10 @@ public final class FlexUrLootServerConfig {
                 .comment("Minimum seconds between mention notification pings per sender. Default: 5 (0 = unlimited).")
                 .defineInRange("mentionCooldownSeconds", DEFAULT_MENTION_COOLDOWN_SECONDS, 0, Integer.MAX_VALUE);
 
+        ALLOW_STORAGE_PREVIEW = BUILDER
+                .comment("Allow players to click shared backpacks, shulker boxes, bundles, and other storage items in chat to view a read-only snapshot of their contents. Default: true.")
+                .define("allowStoragePreview", DEFAULT_ALLOW_STORAGE_PREVIEW);
+
         BUILDER.pop();
     }
 
@@ -108,6 +115,7 @@ public final class FlexUrLootServerConfig {
     private static volatile boolean cachedEnableChatMentions = DEFAULT_ENABLE_CHAT_MENTIONS;
     private static volatile int cachedMaxMentionsPerMessage = DEFAULT_MAX_MENTIONS_PER_MESSAGE;
     private static volatile int cachedMentionCooldownSeconds = DEFAULT_MENTION_COOLDOWN_SECONDS;
+    private static volatile boolean cachedAllowStoragePreview = DEFAULT_ALLOW_STORAGE_PREVIEW;
 
     private FlexUrLootServerConfig() {
     }
@@ -127,6 +135,7 @@ public final class FlexUrLootServerConfig {
         cachedEnableChatMentions = ENABLE_CHAT_MENTIONS.getAsBoolean();
         cachedMaxMentionsPerMessage = MAX_MENTIONS_PER_MESSAGE.getAsInt();
         cachedMentionCooldownSeconds = MENTION_COOLDOWN_SECONDS.getAsInt();
+        cachedAllowStoragePreview = ALLOW_STORAGE_PREVIEW.getAsBoolean();
     }
 
     public static int getCooldownSeconds() {
@@ -173,6 +182,10 @@ public final class FlexUrLootServerConfig {
         return cachedMentionCooldownSeconds;
     }
 
+    public static boolean isStoragePreviewAllowed() {
+        return cachedAllowStoragePreview;
+    }
+
     public static void save() {
         if (SPEC.isLoaded()) {
             SPEC.save();
@@ -192,6 +205,7 @@ public final class FlexUrLootServerConfig {
         ENABLE_CHAT_MENTIONS.set(DEFAULT_ENABLE_CHAT_MENTIONS);
         MAX_MENTIONS_PER_MESSAGE.set(DEFAULT_MAX_MENTIONS_PER_MESSAGE);
         MENTION_COOLDOWN_SECONDS.set(DEFAULT_MENTION_COOLDOWN_SECONDS);
+        ALLOW_STORAGE_PREVIEW.set(DEFAULT_ALLOW_STORAGE_PREVIEW);
         save();
     }
 
@@ -207,6 +221,7 @@ public final class FlexUrLootServerConfig {
         ENABLE_CHAT_MENTIONS.set(true);
         MAX_MENTIONS_PER_MESSAGE.set(0);
         MENTION_COOLDOWN_SECONDS.set(0);
+        ALLOW_STORAGE_PREVIEW.set(true);
         save();
     }
 
