@@ -207,18 +207,22 @@ public final class FlexUrLootEvents {
                 formattedMessage.append(token.pokemon.chatLink());
             } else if (token.owned) {
                 formattedMessage.append(includeName
-                        ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName)
-                        : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName));
+                        ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName, player.registryAccess())
+                        : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName, player.registryAccess()));
             } else {
                 formattedMessage.append(includeName
-                        ? FlexUrLootFormatter.formatItemReferenceWithName(token.stack)
-                        : FlexUrLootFormatter.formatItemReference(token.stack));
+                        ? FlexUrLootFormatter.formatItemReferenceWithName(token.stack, player.registryAccess())
+                        : FlexUrLootFormatter.formatItemReference(token.stack, player.registryAccess()));
             }
             lastEnd = token.end;
         }
 
         if (lastEnd < rawText.length()) {
             formattedMessage.append(Component.literal(rawText.substring(lastEnd)));
+        }
+
+        if (!FlexUrLootFormatter.canEncodeChatComponent(formattedMessage, player.registryAccess())) {
+            return;
         }
 
         event.setMessage(formattedMessage);

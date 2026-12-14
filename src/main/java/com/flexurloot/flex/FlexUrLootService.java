@@ -89,10 +89,15 @@ public final class FlexUrLootService {
                 ? (requestedEffect == null ? FlexEffect.NONE : requestedEffect)
                 : FlexEffect.NONE;
 
-        Component iconsComponent = FlexUrLootFormatter.formatItemStacks(stacks, effectiveEffect, player.getDisplayName().getString());
+        Component iconsComponent = FlexUrLootFormatter.formatItemStacks(
+                stacks, effectiveEffect, player.getDisplayName().getString(), player.registryAccess()
+        );
         String plainSummary = stacks.stream()
                 .map(stack -> stack.getHoverName().getString())
                 .collect(Collectors.joining(", "));
+        if (!FlexUrLootFormatter.canEncodeChatComponent(iconsComponent, player.registryAccess())) {
+            iconsComponent = Component.literal(plainSummary);
+        }
 
         PlayerChatMessage chatMessage = PlayerChatMessage.system(plainSummary)
                 .withUnsignedContent(iconsComponent);
