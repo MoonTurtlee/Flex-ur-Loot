@@ -1,11 +1,13 @@
 package com.flexurloot.flex;
 
 import com.flexurloot.FlexUrLoot;
+import com.flexurloot.network.FlexStoragePayload;
 import com.mojang.serialization.DynamicOps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentPatch;
@@ -57,8 +59,21 @@ public final class FlexUrLootFormatter {
             @Nullable String senderName,
             @Nullable HolderLookup.Provider registries
     ) {
+        return formatItemStack(stack, requestedEffect, senderName, registries, null);
+    }
+
+    public static MutableComponent formatItemStack(
+            ItemStack stack,
+            FlexEffect requestedEffect,
+            @Nullable String senderName,
+            @Nullable HolderLookup.Provider registries,
+            @Nullable UUID storageId
+    ) {
         FlexEffect resolved = (requestedEffect == null ? FlexEffect.NONE : requestedEffect).resolveFor(stack);
         ItemStack safeHover = sanitizeForChatHover(stack, registries);
+        if (storageId != null) {
+            FlexStoragePayload.attachStorageId(safeHover, storageId);
+        }
         return Component.literal(ICON_PLACEHOLDER).withStyle(style -> {
             Style styled = style
                     .withFont(resolved.fontId())
@@ -71,7 +86,7 @@ public final class FlexUrLootFormatter {
     }
 
     public static MutableComponent formatItemStackWithName(ItemStack stack, FlexEffect requestedEffect, @Nullable String senderName) {
-        return formatItemStackWithName(stack, requestedEffect, senderName, null);
+        return formatItemStackWithName(stack, requestedEffect, senderName, null, null);
     }
 
     public static MutableComponent formatItemStackWithName(
@@ -80,8 +95,21 @@ public final class FlexUrLootFormatter {
             @Nullable String senderName,
             @Nullable HolderLookup.Provider registries
     ) {
+        return formatItemStackWithName(stack, requestedEffect, senderName, registries, null);
+    }
+
+    public static MutableComponent formatItemStackWithName(
+            ItemStack stack,
+            FlexEffect requestedEffect,
+            @Nullable String senderName,
+            @Nullable HolderLookup.Provider registries,
+            @Nullable UUID storageId
+    ) {
         FlexEffect resolved = (requestedEffect == null ? FlexEffect.NONE : requestedEffect).resolveFor(stack);
         ItemStack safeHover = sanitizeForChatHover(stack, registries);
+        if (storageId != null) {
+            FlexStoragePayload.attachStorageId(safeHover, storageId);
+        }
         HoverEvent hoverEvent = new HoverEvent(HoverEvent.Action.SHOW_ITEM, new HoverEvent.ItemStackInfo(safeHover));
 
         MutableComponent icon = Component.literal(ICON_PLACEHOLDER).withStyle(style -> {

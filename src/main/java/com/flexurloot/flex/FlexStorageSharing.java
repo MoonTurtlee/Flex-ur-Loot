@@ -9,11 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BundleContents;
@@ -25,9 +23,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Extracts read-only point-in-time inventory snapshots from shared storage items (vanilla Shulker Boxes
- * and Bundles, Sophisticated Backpacks / Storage, Create packages/toolboxes, and any NeoForge IItemHandler
- * container item) and serves them on demand when players click the chat badge.
+ * Extracts point-in-time inventory snapshots from shared storage items (vanilla Shulker Boxes
+ * and Bundles, Sophisticated Backpacks / Storage, Create packages/toolboxes, and any NeoForge
+ * IItemHandler container item) and serves them on demand when players hover the item in chat.
  */
 public final class FlexStorageSharing {
     private static final int MAX_SERVER_SNAPSHOTS = 100;
@@ -79,7 +77,7 @@ public final class FlexStorageSharing {
     }
 
     @Nullable
-    public static FlexStoragePayload captureAndStore(ServerPlayer sender, ItemStack stack) {
+    public static UUID captureAndStore(ServerPlayer sender, ItemStack stack) {
         if (!FlexUrLootServerConfig.isStoragePreviewAllowed() || stack == null || stack.isEmpty()) {
             return null;
         }
@@ -90,21 +88,10 @@ public final class FlexStorageSharing {
             return null;
         }
 
-        ItemStack safeContainer = FlexUrLootFormatter.sanitizeForChatHover(stack, registries);
-        if (safeContainer.isEmpty()) {
-            return null;
-        }
-
         UUID id = UUID.randomUUID();
-        FlexStoragePayload payload = new FlexStoragePayload(
-                id,
-                sender.getDisplayName().copy(),
-                safeContainer,
-                extracted.totalSlots,
-                extracted.items
-        );
+        FlexStoragePayload payload = new FlexStoragePayload(id, extracted.totalSlots, extracted.items);
         SNAPSHOTS.put(id, payload);
-        return payload;
+        return id;
     }
 
     public static void handleRequest(ServerPlayer requester, UUID id) {
@@ -113,10 +100,6 @@ public final class FlexStorageSharing {
         }
         FlexStoragePayload snapshot = SNAPSHOTS.get(id);
         if (snapshot == null) {
-            requester.sendSystemMessage(Component.translatableWithFallback(
-                    "chat.flexurloot.storage.expired",
-                    "This shared container snapshot is no longer available."
-            ).withStyle(ChatFormatting.GRAY));
             return;
         }
         if (requester.connection.hasChannel(FlexStoragePayload.TYPE)) {
@@ -169,8 +152,7 @@ public final class FlexStorageSharing {
                 }
             }
             if (!entries.isEmpty()) {
-                int gridSlots = Math.min(FlexStoragePayload.MAX_SLOTS, Math.max(9, ((entries.size() + 8) / 9) * 9));
-                return new ExtractedStorage(gridSlots, entries);
+                return new ExtractedStorage(entries.size(), entries);
             }
         }
 

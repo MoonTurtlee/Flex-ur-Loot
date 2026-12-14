@@ -2,12 +2,14 @@ package com.flexurloot;
 
 import com.flexurloot.client.ChatMentionClient;
 import com.flexurloot.client.ChatStoragePreviews;
+import com.flexurloot.client.ClientStorageTooltip;
 import com.flexurloot.client.FlexShowcaseOverlay;
 import com.flexurloot.client.FlexUrLootClientEvents;
 import com.flexurloot.client.FlexUrLootGuideScreen;
 import com.flexurloot.client.FlexUrLootVisualConfigScreen;
 import com.flexurloot.client.ModKeyMappings;
 import com.flexurloot.client.PokemonChatCards;
+import com.flexurloot.client.StorageTooltipComponent;
 import com.flexurloot.config.FlexUrLootClientConfig;
 import com.flexurloot.config.FlexUrLootConfig;
 import com.flexurloot.network.ModNetworking;
@@ -18,6 +20,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -25,6 +28,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class FlexUrLootClient {
     public FlexUrLootClient(IEventBus modEventBus, ModContainer container) {
         modEventBus.addListener(ModKeyMappings::register);
+        modEventBus.addListener(this::onRegisterTooltipComponents);
         modEventBus.addListener(this::onClientSetup);
         modEventBus.addListener(this::onConfigLoading);
         modEventBus.addListener(this::onConfigReloading);
@@ -53,6 +57,10 @@ public class FlexUrLootClient {
         if (event.getConfig().getSpec() == FlexUrLootClientConfig.SPEC) {
             FlexUrLootClientConfig.refreshCache();
         }
+    }
+
+    private void onRegisterTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(StorageTooltipComponent.class, ClientStorageTooltip::new);
     }
 
     private void onClientSetup(FMLClientSetupEvent event) {

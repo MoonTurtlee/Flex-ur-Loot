@@ -5,7 +5,6 @@ import com.flexurloot.config.FlexUrLootConfig;
 import com.flexurloot.config.FlexUrLootServerConfig;
 import com.flexurloot.network.FlexItemsPayload;
 import com.flexurloot.network.FlexShowcasePayload;
-import com.flexurloot.network.FlexStoragePayload;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -134,26 +133,19 @@ public final class FlexUrLootService {
             if (single.isEmpty()) {
                 return Component.empty();
             }
-            MutableComponent msg = FlexUrLootFormatter.formatItemStackWithName(
-                    single, effectiveEffect, senderName, player.registryAccess()
+            UUID storageId = FlexStorageSharing.captureAndStore(player, single);
+            return FlexUrLootFormatter.formatItemStackWithName(
+                    single, effectiveEffect, senderName, player.registryAccess(), storageId
             );
-            FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, single);
-            if (storage != null) {
-                msg.append(storage.chatBadge());
-            }
-            return msg;
         }
 
         MutableComponent combined = Component.empty();
         for (ItemStack stack : stacks) {
             if (!stack.isEmpty()) {
+                UUID storageId = FlexStorageSharing.captureAndStore(player, stack);
                 combined.append(FlexUrLootFormatter.formatItemStack(
-                        stack, effectiveEffect, senderName, player.registryAccess()
+                        stack, effectiveEffect, senderName, player.registryAccess(), storageId
                 ));
-                FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, stack);
-                if (storage != null) {
-                    combined.append(storage.chatBadge());
-                }
             }
         }
         return combined;

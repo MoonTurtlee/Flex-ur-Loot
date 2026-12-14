@@ -28,6 +28,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -92,7 +93,6 @@ public final class FlexUrLootClientEvents {
             }
             if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !Screen.hasShiftDown()) {
                 if (PokemonChatCards.handleClick(event.getMouseX(), event.getMouseY())
-                        || ChatStoragePreviews.handleClick(event.getMouseX(), event.getMouseY())
                         || handleChatItemClick(event.getMouseX(), event.getMouseY())) {
                     event.setCanceled(true);
                     return;
@@ -177,6 +177,11 @@ public final class FlexUrLootClientEvents {
                 }
             }
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onGatherTooltipComponents(RenderTooltipEvent.GatherComponents event) {
+        ChatStoragePreviews.onGatherTooltipComponents(event);
     }
 
     @SubscribeEvent

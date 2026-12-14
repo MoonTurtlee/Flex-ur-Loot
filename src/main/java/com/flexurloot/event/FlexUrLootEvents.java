@@ -11,7 +11,6 @@ import com.flexurloot.flex.FlexStorageSharing;
 import com.flexurloot.flex.FlexUrLootFormatter;
 import com.flexurloot.flex.FlexUrLootService;
 import com.flexurloot.network.FlexPokemonPayload;
-import com.flexurloot.network.FlexStoragePayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -209,13 +208,10 @@ public final class FlexUrLootEvents {
                 FlexPokemonSharing.sendSnapshot(player, token.pokemon);
                 formattedMessage.append(token.pokemon.chatLink());
             } else if (token.owned) {
+                UUID storageId = FlexStorageSharing.captureAndStore(player, token.stack);
                 formattedMessage.append(includeName
-                        ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName, player.registryAccess())
-                        : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName, player.registryAccess()));
-                FlexStoragePayload storage = FlexStorageSharing.captureAndStore(player, token.stack);
-                if (storage != null) {
-                    formattedMessage.append(storage.chatBadge());
-                }
+                        ? FlexUrLootFormatter.formatItemStackWithName(token.stack, automaticEffect, senderName, player.registryAccess(), storageId)
+                        : FlexUrLootFormatter.formatItemStack(token.stack, automaticEffect, senderName, player.registryAccess(), storageId));
             } else {
                 formattedMessage.append(includeName
                         ? FlexUrLootFormatter.formatItemReferenceWithName(token.stack, player.registryAccess())
